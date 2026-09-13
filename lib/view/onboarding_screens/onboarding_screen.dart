@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/utils/app_colors.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const new({super.key});
@@ -28,6 +29,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     },
   ];
   PageController contraller = PageController();
+  int initialPage = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +41,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           PageView.builder(
             controller: contraller,
             itemCount: onboardData.length,
+            onPageChanged: (value) {
+              setState(() {
+                initialPage = value;
+              });
+            },
             itemBuilder: (context, index) {
               Map<String, String> indexData = onboardData[index];
               return Stack(
@@ -61,7 +68,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                   Positioned(
-                    bottom: height * 0.15,
+                    bottom: height * 0.14,
                     child: SizedBox(
                       width: width * 1,
                       child: Column(
@@ -71,7 +78,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             style: TextStyle(
                               fontSize: 30,
                               fontWeight: FontWeight.bold,
-                              color: Colors.green,
+                              color: AppColors.appDarkGreenColor,
                             ),
                           ),
                           SizedBox(height: 20),
@@ -79,7 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             textAlign: TextAlign.center,
                             indexData["Description"].toString(),
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 16,
                               color: Colors.black54,
                               fontWeight: FontWeight.normal,
                             ),
@@ -91,6 +98,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ],
               );
             },
+          ),
+          Positioned(
+            bottom: 25,
+            child: SizedBox(
+              width: width * 1,
+              child: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    contraller.nextPage(
+                      duration: Duration(seconds: 1),
+                      curve: Curves.easeIn,
+                    );
+                  },
+
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.appLightGreenColor,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: initialPage == 2
+                          ? width * 0.27
+                          : width * 0.35,
+                      vertical: height * 0.01,
+                    ),
+                  ),
+                  child: Text(
+                    initialPage == 2 ? "Get Started" : "Next",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
