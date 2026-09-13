@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/view/onboarding_screens/onboarding_screen.dart';
 
 class SpashScreen extends StatelessWidget {
   const new({super.key});
@@ -38,7 +39,7 @@ class SpashScreen extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: 280,
+            top: 270,
             child: SizedBox(
               width: width * 1,
               child: Column(
@@ -63,6 +64,7 @@ class SpashScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  SizedBox(height: 10),
                   SizedBox(
                     width: 400,
                     child: Padding(
@@ -98,6 +100,68 @@ class SpashScreen extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: width * 1,
+            height: height * 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  Colors.transparent,
+                  Colors.transparent,
+                  Colors.white,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 40,
+            child: SizedBox(
+              width: width * 1,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    textAlign: TextAlign.center,
+                    "Your University Commiunity\nin One Place",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  InkWell(
+                    onTap: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => OnboardingScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 65,
+                      height: 65,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.arrow_right_alt_outlined,
+                          size: 30,
+                          color: Colors.green,
+                        ),
                       ),
                     ),
                   ),
