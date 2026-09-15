@@ -1,0 +1,34 @@
+import 'package:flutter/material.dart';
+
+class CustomTextField extends StatelessWidget {
+  final String title;
+  final String hitText;
+  final IconData? icon;
+  const new({super.key, required this.title, required this.hitText, this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        SizedBox(height: 15),
+        TextFormField(
+          decoration: InputDecoration(
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(15),
+              borderSide: BorderSide(color: Colors.green),
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+            labelText: hitText,
+            suffixIcon: Icon(icon),
+          ),
+        ),
+        SizedBox(height: 20),
+      ],
+    );
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/view/onboarding_screens/spash_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const new({super.key});
@@ -7,9 +8,17 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          "Home Page",
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        title: InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => SpashScreen()),
+            );
+          },
+          child: Text(
+            "Home Page",
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
         ),
       ),
     );
