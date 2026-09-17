@@ -111,7 +111,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       curve: Curves.easeIn,
                     );
                   },
-
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.appLightGreenColor,
                     padding: EdgeInsets.symmetric(

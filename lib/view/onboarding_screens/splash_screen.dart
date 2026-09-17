@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/view/onboarding_screens/onboarding_screen.dart';
 
-class SpashScreen extends StatelessWidget {
+class SplashScreen extends StatelessWidget {
   const new({super.key});
 
   @override
