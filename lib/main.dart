@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
-import 'package:uniconnect_platform/view/onboarding_screens/spash_screen.dart';
+import 'package:uniconnect_platform/view/onboarding_screens/splash_screen.dart';
 
 void main() {
   runApp(MyApp());
@@ -16,7 +16,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       theme: ThemeData(fontFamily: GoogleFonts.poppins().fontFamily),
       debugShowCheckedModeBanner: false,
-      home: SignInScreen(),
+      home: MainScreen(),
     );
   }
 }
