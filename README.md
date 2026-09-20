@@ -220,6 +220,7 @@ lib/
 ├── views/
 │   ├── onboarding/
 │   ├── auth/
+│   ├── main_screen/
 │   ├── home/
 │   ├── discover/
 │   ├── community/
