@@ -76,7 +76,7 @@ class SplashScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           Text(
-                            "Connect",
+                            "• Connect",
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
@@ -84,7 +84,7 @@ class SplashScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            "Share",
+                            "• Share",
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
@@ -92,7 +92,7 @@ class SplashScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            "Grow",
+                            "• Grow",
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,

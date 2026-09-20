@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/view/main_screen/ai_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/home_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/search_screen.dart';
 
@@ -15,7 +17,7 @@ class _MainScreenState extends State<MainScreen> {
     HomeScreen(),
     SearchScreen(),
     Placeholder(),
-    Placeholder(),
+    AiScreen(),
     Placeholder(),
   ];
   int selectedIndex = 0;
@@ -36,8 +38,26 @@ class _MainScreenState extends State<MainScreen> {
         },
 
         items: [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: "Search"),
+          BottomNavigationBarItem(
+            icon: SvgPicture.asset(
+              "assets/icons/house.svg",
+              colorFilter: ColorFilter.mode(
+                selectedIndex == 0 ? AppColors.appLightGreenColor : Colors.grey,
+                BlendMode.srcIn,
+              ),
+            ),
+            label: "Home",
+          ),
+          BottomNavigationBarItem(
+            icon: SvgPicture.asset(
+              "assets/icons/search.svg",
+              colorFilter: ColorFilter.mode(
+                selectedIndex == 1 ? AppColors.appLightGreenColor : Colors.grey,
+                BlendMode.srcIn,
+              ),
+            ),
+            label: "Search",
+          ),
           BottomNavigationBarItem(
             icon: Container(
               padding: EdgeInsets.all(10),
@@ -47,12 +67,38 @@ class _MainScreenState extends State<MainScreen> {
                     : const Color.fromARGB(255, 7, 113, 20),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.add, color: Colors.white),
+              child: SvgPicture.asset(
+                "assets/icons/plus.svg",
+                colorFilter: ColorFilter.mode(
+                  selectedIndex == 2
+                      ? AppColors.appLightGreenColor
+                      : Colors.grey,
+                  BlendMode.srcIn,
+                ),
+              ),
             ),
             label: "",
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.air), label: "Home"),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Home"),
+          BottomNavigationBarItem(
+            icon: SvgPicture.asset(
+              "assets/icons/astroid.svg",
+              colorFilter: ColorFilter.mode(
+                selectedIndex == 3 ? AppColors.appLightGreenColor : Colors.grey,
+                BlendMode.srcIn,
+              ),
+            ),
+            label: "Home",
+          ),
+          BottomNavigationBarItem(
+            icon: SvgPicture.asset(
+              "assets/icons/user.svg",
+              colorFilter: ColorFilter.mode(
+                selectedIndex == 4 ? AppColors.appLightGreenColor : Colors.grey,
+                BlendMode.srcIn,
+              ),
+            ),
+            label: "Home",
+          ),
         ],
       ),
     );
