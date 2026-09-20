@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
 
 class PostWidget extends StatefulWidget {
   final String image;
@@ -119,7 +120,10 @@ class _PostWidgetState extends State<PostWidget> {
                 },
                 child: Row(
                   children: [
-                    Icon(Icons.comment, size: 20),
+                    SvgPicture.asset(
+                      "assets/icons/message-circle.svg",
+                      width: 20,
+                    ),
                     SizedBox(width: 10),
                     Text(
                       "Comment",

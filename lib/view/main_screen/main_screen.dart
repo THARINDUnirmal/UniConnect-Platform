@@ -69,12 +69,7 @@ class _MainScreenState extends State<MainScreen> {
               ),
               child: SvgPicture.asset(
                 "assets/icons/plus.svg",
-                colorFilter: ColorFilter.mode(
-                  selectedIndex == 2
-                      ? AppColors.appLightGreenColor
-                      : Colors.grey,
-                  BlendMode.srcIn,
-                ),
+                colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
               ),
             ),
             label: "",
@@ -87,7 +82,7 @@ class _MainScreenState extends State<MainScreen> {
                 BlendMode.srcIn,
               ),
             ),
-            label: "Home",
+            label: "UC AI",
           ),
           BottomNavigationBarItem(
             icon: SvgPicture.asset(
@@ -97,7 +92,7 @@ class _MainScreenState extends State<MainScreen> {
                 BlendMode.srcIn,
               ),
             ),
-            label: "Home",
+            label: "Profile",
           ),
         ],
       ),
