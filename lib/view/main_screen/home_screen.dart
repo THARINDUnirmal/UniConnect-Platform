@@ -32,10 +32,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(
-                          width: width * 0.8,
+                          width: width * 0.7,
                           height: height * 0.1,
                           child: Transform.translate(
-                            offset: Offset(-75, -15),
+                            offset: Offset(-65, -15),
                             child: Image.asset(
                               "assets/images/uni connect text.png",
                               width: width * 0.8,
