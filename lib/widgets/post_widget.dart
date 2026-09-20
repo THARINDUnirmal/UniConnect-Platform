@@ -113,15 +113,23 @@ class _PostWidgetState extends State<PostWidget> {
                   ],
                 ),
               ),
-              Row(
-                children: [
-                  Icon(Icons.comment, size: 20),
-                  SizedBox(width: 10),
-                  Text(
-                    "Comment",
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                ],
+              InkWell(
+                onTap: () {
+                  bottomSheet(context);
+                },
+                child: Row(
+                  children: [
+                    Icon(Icons.comment, size: 20),
+                    SizedBox(width: 10),
+                    Text(
+                      "Comment",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               Row(
                 children: [
@@ -141,4 +149,31 @@ class _PostWidgetState extends State<PostWidget> {
       ),
     );
   }
+}
+
+void bottomSheet(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    builder: (context) {
+      return Container(
+        width: double.infinity,
+        height: 500,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(15),
+            topRight: Radius.circular(15),
+          ),
+        ),
+        child: Column(
+          children: [
+            SizedBox(height: 20),
+            Text(
+              "Comments",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
