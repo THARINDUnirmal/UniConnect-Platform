@@ -87,7 +87,7 @@ class _MainScreenState extends State<MainScreen> {
                 BlendMode.srcIn,
               ),
             ),
-            label: "Home",
+            label: "UC AI",
           ),
           BottomNavigationBarItem(
             icon: SvgPicture.asset(
@@ -97,7 +97,7 @@ class _MainScreenState extends State<MainScreen> {
                 BlendMode.srcIn,
               ),
             ),
-            label: "Home",
+            label: "Profile",
           ),
         ],
       ),
