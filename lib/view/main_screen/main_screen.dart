@@ -5,7 +5,7 @@ import 'package:uniconnect_platform/view/main_screen/ai_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/home_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/post_create_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/profile_screen.dart';
-import 'package:uniconnect_platform/view/main_screen/search_screen.dart';
+import 'package:uniconnect_platform/view/main_screen/explore_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const new({super.key});
@@ -17,7 +17,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   List<Widget> mainPages = [
     HomeScreen(),
-    SearchScreen(),
+    ExploreScreen(),
     PostCreateScreen(),
     AiScreen(),
     ProfileScreen(),
@@ -52,13 +52,13 @@ class _MainScreenState extends State<MainScreen> {
           ),
           BottomNavigationBarItem(
             icon: SvgPicture.asset(
-              "assets/icons/search.svg",
+              "assets/icons/brain-circuit.svg",
               colorFilter: ColorFilter.mode(
                 selectedIndex == 1 ? AppColors.appLightGreenColor : Colors.grey,
                 BlendMode.srcIn,
               ),
             ),
-            label: "Search",
+            label: "Explore",
           ),
           BottomNavigationBarItem(
             icon: Container(
