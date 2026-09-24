@@ -6,6 +6,7 @@ import 'package:uniconnect_platform/view/main_screen/home_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/post_create_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/profile_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/explore_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/animated_button.dart';
 
 class MainScreen extends StatefulWidget {
   const new({super.key});

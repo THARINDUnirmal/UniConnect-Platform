@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/models/chat_model.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 
@@ -11,6 +10,8 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  final bool _isLoading = false;
+
   //text contraller
   TextEditingController messageTextContraller = TextEditingController();
 
@@ -29,41 +30,50 @@ class _ChatScreenState extends State<ChatScreen> {
   ];
   @override
   Widget build(BuildContext context) {
+    double width = MediaQuery.of(context).size.width;
+    double height = MediaQuery.of(context).size.height;
     return Scaffold(
-      appBar: AppBar(),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Stack(
                 children: [
-                  Column(
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        "Uni Connect",
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.bold,
+                      SizedBox(
+                        width: width * 0.7,
+                        height: height * 0.1,
+                        child: Transform.translate(
+                          offset: Offset(-65, -15),
+                          child: Image.asset(
+                            "assets/images/uni connect text.png",
+                            width: width * 0.8,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
-                      Text(
-                        "AI Assistant",
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      Icon(Icons.more_vert),
                     ],
                   ),
-
-                  Icon(Icons.more_vert),
+                  Container(
+                    margin: EdgeInsets.only(top: 35, left: 5),
+                    child: Text(
+                      "Your University Community",
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.appLightGreenColor,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              SizedBox(height: 20),
+
               //todo: Chat
               Expanded(
                 child: Column(
@@ -98,87 +108,59 @@ class _ChatScreenState extends State<ChatScreen> {
                   ],
                 ),
               ),
-              Container(
-                width: double.infinity,
-                height: 65,
-                padding: EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  boxShadow: [
-                    BoxShadow(
-                      offset: Offset(2, 2),
-                      blurRadius: 8,
-                      color: Colors.black45.withOpacity(0.2),
-                    ),
-                  ],
-                  color: Color(0xffe8fcf2),
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 45,
-                      height: 45,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Container(
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.amber,
+                        color: const Color.fromARGB(255, 173, 237, 224),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.07),
+                        ),
                       ),
-                      child: Center(child: Icon(Icons.add)),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
                       child: TextField(
                         controller: messageTextContraller,
-                        decoration: InputDecoration(
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: BorderSide(
-                              color: Colors.green,
-                              width: 0,
-                            ),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          hintText: "Type your message...",
-                          hintStyle: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black45,
+                        minLines: 1,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.newline,
+                        style: const TextStyle(fontSize: 15),
+                        decoration: const InputDecoration(
+                          hintText: 'Message UC AI..',
+                          hintStyle: TextStyle(color: Colors.black38),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 13,
                           ),
                         ),
+                        onSubmitted: (_) {},
                       ),
                     ),
-                    SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          ChatModel newChatModel = ChatModel(
-                            message: messageTextContraller.text.trim(),
-                            isMyMessage: true,
-                            messageColor: Colors.blue,
-                          );
-
-                          chatList.add(newChatModel);
-                          messageTextContraller.clear();
-                        });
-                      },
-                      child: Container(
-                        width: 45,
-                        height: 45,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xff028857),
-                        ),
-                        child: Center(
-                          child: SvgPicture.asset(
-                            "assets/icons/send.svg",
-                            color: Colors.white,
-                          ),
-                        ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () {},
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: _isLoading
+                            ? Colors.white12
+                            : const Color(0xFF6C63FF),
+                        shape: BoxShape.circle,
                       ),
+                      child: _isLoading
+                          ? const Padding(
+                              padding: EdgeInsets.all(15),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.arrow_upward, color: Colors.white),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),

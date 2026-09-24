@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/view/single_screens/animated_button.dart';
 import 'package:uniconnect_platform/view/single_screens/notifications_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/search_screen.dart';
 import 'package:uniconnect_platform/widgets/post_widget.dart';
@@ -89,27 +90,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                 children: [
                                   Icon(Icons.search, color: Colors.black38),
                                   SizedBox(width: 10),
-                                  Text("Search Profile"),
+                                  Text(
+                                    "Search Profile",
+                                    style: TextStyle(color: Colors.black87),
+                                  ),
                                 ],
                               ),
                             ),
                           ),
                           SizedBox(width: 20),
-                          Container(
-                            width: 45,
-                            height: 45,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(15),
-                              color: AppColors.appLightGreenColor,
-                            ),
-                            child: Center(
-                              child: SvgPicture.asset(
-                                "assets/icons/astroid.svg",
-                                color: Colors.white,
-                                width: 20,
-                              ),
-                            ),
-                          ),
+                          AnimatedButton(),
                         ],
                       ),
                     ),
