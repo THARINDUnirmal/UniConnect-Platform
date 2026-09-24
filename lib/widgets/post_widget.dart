@@ -27,7 +27,7 @@ class _PostWidgetState extends State<PostWidget> {
       width: double.infinity,
       padding: EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color.fromARGB(255, 242, 240, 240),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(15),
       ),
       child: Column(

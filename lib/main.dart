@@ -14,7 +14,13 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      theme: ThemeData(fontFamily: GoogleFonts.poppins().fontFamily),
+      theme: ThemeData(
+        fontFamily: GoogleFonts.poppins().fontFamily,
+        scaffoldBackgroundColor: Color(0xfff5fdfa),
+        bottomNavigationBarTheme: BottomNavigationBarThemeData(
+          backgroundColor: Color(0xfffefefe),
+        ),
+      ),
       debugShowCheckedModeBanner: false,
       home: MainScreen(),
     );

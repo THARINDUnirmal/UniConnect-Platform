@@ -18,163 +18,172 @@ class _ExploreScreenState extends State<ExploreScreen> {
     double height = MediaQuery.of(context).size.height;
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: width * 0.7,
-                        height: height * 0.1,
-                        child: Transform.translate(
-                          offset: Offset(-65, -15),
-                          child: Image.asset(
-                            "assets/images/uni connect text.png",
-                            width: width * 0.8,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                      Icon(Icons.notifications_outlined),
-                      Icon(Icons.search),
-                    ],
-                  ),
-                  Container(
-                    margin: EdgeInsets.only(top: 60),
-                    child: Column(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          "Explore",
-                          style: TextStyle(
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
+                        SizedBox(
+                          width: width * 0.7,
+                          height: height * 0.1,
+                          child: Transform.translate(
+                            offset: Offset(-65, -15),
+                            child: Image.asset(
+                              "assets/images/uni connect text.png",
+                              width: width * 0.8,
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
-                        Text(
-                          "Discover people. groups, opportunities\nand more...",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.normal,
-                          ),
-                        ),
+                        Icon(Icons.notifications_outlined),
+                        Icon(Icons.search),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 20),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    filterWidget(
-                      onTap: () {
-                        setState(() {
-                          index = 0;
-                        });
-                      },
-                      selected: index == 0 ? true : false,
-                      text: "All",
-                      iconUrl: "assets/icons/compass.svg",
-                    ),
-                    filterWidget(
-                      onTap: () {
-                        setState(() {
-                          index = 1;
-                        });
-                      },
-                      selected: index == 1 ? true : false,
-                      text: "Groups",
-                      iconUrl: "assets/icons/group.svg",
-                    ),
-                    filterWidget(
-                      onTap: () {
-                        setState(() {
-                          index = 2;
-                        });
-                      },
-                      selected: index == 2 ? true : false,
-                      text: "Jobs",
-                      iconUrl: "assets/icons/briefcase-business.svg",
-                    ),
-                    filterWidget(
-                      onTap: () {
-                        setState(() {
-                          index = 3;
-                        });
-                      },
-                      selected: index == 3 ? true : false,
-                      text: "Posts",
-                      iconUrl: "assets/icons/file-text.svg",
-                    ),
-                    filterWidget(
-                      onTap: () {
-                        setState(() {
-                          index = 4;
-                        });
-                      },
-                      selected: index == 4 ? true : false,
-                      text: "Events",
-                      iconUrl: "assets/icons/calendar-days.svg",
+                    Container(
+                      margin: EdgeInsets.only(top: 60),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Explore",
+                            style: TextStyle(
+                              fontSize: 25,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            "Discover people. groups, opportunities\nand more...",
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                              fontWeight: FontWeight.normal,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-              SizedBox(height: 20),
-              ClipRRect(
-                borderRadius: BorderRadiusGeometry.circular(20),
-                child: Image.asset(
-                  "assets/images/university.png",
-                  fit: BoxFit.cover,
-                ),
-              ),
-              SizedBox(height: 20),
-              Text(
-                "Popular Groups",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 20),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
+                SizedBox(height: 20),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      groupCard(
-                        groupName: "Cormputer Science",
-                        imageUrl: "https://th.bing.com/th/id/OIP.xDMhG9HFOKVYvJlzD5VBzgHaE8?w=236&h=185&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-                        memberCount: "1.5k",
-                        width: width,
+                      filterWidget(
+                        onTap: () {
+                          setState(() {
+                            index = 0;
+                          });
+                        },
+                        selected: index == 0 ? true : false,
+                        text: "All",
+                        iconUrl: "assets/icons/compass.svg",
                       ),
-                      groupCard(
-                        groupName: "Flutter\nDevelopers",
-                        imageUrl: "https://th.bing.com/th?q=Flutter+App+Logo+Icon&w=120&h=120&c=1&rs=1&qlt=70&r=0&o=7&cb=1&dpr=1.3&pid=InlineBlock&rm=3&mkt=en-WW&cc=LK&setlang=en&adlt=moderate&t=1&mw=247",
-                        memberCount: "1.9k",
-                        width: width,
+                      filterWidget(
+                        onTap: () {
+                          setState(() {
+                            index = 1;
+                          });
+                        },
+                        selected: index == 1 ? true : false,
+                        text: "Groups",
+                        iconUrl: "assets/icons/group.svg",
                       ),
-                      groupCard(
-                        groupName: "Job Opportunities",
-                        imageUrl: "https://th.bing.com/th/id/OIP.yub1-dnal2da2DVl1SreMAHaHa?w=184&h=184&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-                        memberCount: "1.5k",
-                        width: width,
+                      filterWidget(
+                        onTap: () {
+                          setState(() {
+                            index = 2;
+                          });
+                        },
+                        selected: index == 2 ? true : false,
+                        text: "Jobs",
+                        iconUrl: "assets/icons/briefcase-business.svg",
                       ),
-                      // groupCard(
-                      //   groupName: "Cornputer Science",
-                      //   memberCount: "1.5k",
-                      //   width: width,
-                      // ),
+                      filterWidget(
+                        onTap: () {
+                          setState(() {
+                            index = 3;
+                          });
+                        },
+                        selected: index == 3 ? true : false,
+                        text: "Posts",
+                        iconUrl: "assets/icons/file-text.svg",
+                      ),
+                      filterWidget(
+                        onTap: () {
+                          setState(() {
+                            index = 4;
+                          });
+                        },
+                        selected: index == 4 ? true : false,
+                        text: "Events",
+                        iconUrl: "assets/icons/calendar-days.svg",
+                      ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                SizedBox(height: 20),
+                ClipRRect(
+                  borderRadius: BorderRadiusGeometry.circular(20),
+                  child: Image.asset(
+                    "assets/images/university.png",
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                SizedBox(height: 20),
+                Text(
+                  "Popular Groups",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 20),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Row(
+                      children: [
+                        groupCard(
+                          groupName: "Cormputer Science",
+                          imageUrl: "https://tse2.mm.bing.net/th/id/OIP.8mpvkgeRcr4ceW9IdbVPLgHaHW?r=0&pid=ImgDet&w=184&h=182&c=7&dpr=1.3&o=7&rm=3",
+                          memberCount: "1.5k",
+                          width: width,
+                        ),
+                        groupCard(
+                          groupName: "Flutter\nDevelopers",
+                          imageUrl: "https://th.bing.com/th?q=Flutter+App+Logo+Icon&w=120&h=120&c=1&rs=1&qlt=70&r=0&o=7&cb=1&dpr=1.3&pid=InlineBlock&rm=3&mkt=en-WW&cc=LK&setlang=en&adlt=moderate&t=1&mw=247",
+                          memberCount: "1.9k",
+                          width: width,
+                        ),
+                        groupCard(
+                          groupName: "Job Opportunities",
+                          imageUrl: "https://th.bing.com/th/id/OIP.davcDlBGs4gGtv9IfYAQogHaE8?w=237&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
+                          memberCount: "1.5k",
+                          width: width,
+                        ),
+                        // groupCard(
+                        //   groupName: "Cornputer Science",
+                        //   memberCount: "1.5k",
+                        //   width: width,
+                        // ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: 20),
+                Text(
+                  "Trending Posts",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),
