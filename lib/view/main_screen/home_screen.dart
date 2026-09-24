@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
-import 'package:uniconnect_platform/view/onboarding_screens/splash_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/animated_button.dart';
+import 'package:uniconnect_platform/view/single_screens/notifications_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/search_screen.dart';
 import 'package:uniconnect_platform/widgets/post_widget.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -43,7 +45,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
-                        Icon(Icons.notifications_none_outlined, size: 25),
+                        InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => NotificationsScreen(),
+                              ),
+                            );
+                          },
+                          child: Icon(
+                            Icons.notifications_none_outlined,
+                            size: 25,
+                          ),
+                        ),
                       ],
                     ),
 
@@ -52,40 +67,39 @@ class _HomeScreenState extends State<HomeScreen> {
                       margin: EdgeInsets.only(top: 60),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: TextField(
-                              style: TextStyle(fontSize: 14),
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: Color(0xfff5f6f8),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(100),
-                                  borderSide: BorderSide.none,
+                          InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SearchScreen(),
                                 ),
-                                hintText: "Search Profile",
-                                prefixIcon: Icon(
-                                  Icons.search,
-                                  color: Colors.black38,
-                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: EdgeInsets.only(left: 15),
+                              width: width * 0.77,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(100),
+                                color: Color(0xfff5f6f8),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  Icon(Icons.search, color: Colors.black38),
+                                  SizedBox(width: 10),
+                                  Text(
+                                    "Search Profile",
+                                    style: TextStyle(color: Colors.black87),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                           SizedBox(width: 20),
-                          Container(
-                            width: 45,
-                            height: 45,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(15),
-                              color: AppColors.appLightGreenColor,
-                            ),
-                            child: Center(
-                              child: SvgPicture.asset(
-                                "assets/icons/astroid.svg",
-                                color: Colors.white,
-                                width: 20,
-                              ),
-                            ),
-                          ),
+                          AnimatedButton(),
                         ],
                       ),
                     ),
