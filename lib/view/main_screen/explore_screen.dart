@@ -151,7 +151,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       children: [
                         groupCard(
                           groupName: "Cormputer Science",
-                          imageUrl: "https://th.bing.com/th/id/OIP.xDMhG9HFOKVYvJlzD5VBzgHaE8?w=236&h=185&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
+                          imageUrl: "https://tse2.mm.bing.net/th/id/OIP.8mpvkgeRcr4ceW9IdbVPLgHaHW?r=0&pid=ImgDet&w=184&h=182&c=7&dpr=1.3&o=7&rm=3",
                           memberCount: "1.5k",
                           width: width,
                         ),
