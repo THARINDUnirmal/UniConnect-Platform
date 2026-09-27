@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
 
 class ProfileScreen extends StatefulWidget {
   const new({super.key});
@@ -149,7 +150,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       width: double.infinity,
                       height: 48,
                       child: OutlinedButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (context) => const EditProfile(),));
+                        },
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(
                             color: AppColors.appDarkGreenColor,
