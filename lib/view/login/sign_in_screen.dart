@@ -3,13 +3,15 @@ import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/widgets/custom_text_field.dart';
 
 class SignInScreen extends StatefulWidget {
-  const new({super.key});
+ const new({super.key});
+  
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends State<SignInScreen> {
+  bool isRememberMe = false;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -41,21 +43,21 @@ class _SignInScreenState extends State<SignInScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
                                 Text(
-                                  "Connect",
+                                  "• Connect",
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: AppColors.appDarkGreenColor,
                                   ),
                                 ),
                                 Text(
-                                  "Share",
+                                  "• Share",
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: AppColors.appDarkGreenColor,
                                   ),
                                 ),
                                 Text(
-                                  "Grow",
+                                  "• Grow",
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: AppColors.appDarkGreenColor,
@@ -100,26 +102,53 @@ class _SignInScreenState extends State<SignInScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      "Remember Me",
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: AppColors.appDarkGreenColor,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: isRememberMe,
+                          onChanged: (value) {
+                            setState(() {
+                              isRememberMe = value!;
+                            });
+                          },
+                          activeColor: AppColors.appLightGreenColor,
+                          side: BorderSide(color:Colors.black54,
+                          width:1.5,
+                          ),
+                        ),
+                        Text(
+                          "Remember Me",
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: AppColors.appLightGreenColor.withOpacity(
+                              0.8,
+                            ),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                     GestureDetector(
                       onTap: () {},
                       child: Text(
                         "Forget Password?",
                         style: TextStyle(
-                          fontSize: 18,
-                          color: AppColors.appDarkGreenColor,
+                          fontSize: 16,
+                          color: AppColors.appLightGreenColor.withOpacity(0.8),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ],
+                ),
+                SizedBox(height: 20),
+                Container(
+                  width: double.infinity,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Row(children: []),
                 ),
               ],
             ),
