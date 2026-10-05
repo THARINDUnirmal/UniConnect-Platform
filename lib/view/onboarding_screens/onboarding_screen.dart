@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/view/login/select_login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const new({super.key});
@@ -100,16 +101,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             },
           ),
           Positioned(
+            bottom: 100,
+            child: SizedBox(
+              width: width * 1,
+              child: anmitaedWidget(index: initialPage),
+            ),
+          ),
+          Positioned(
             bottom: 25,
             child: SizedBox(
               width: width * 1,
               child: Center(
                 child: ElevatedButton(
                   onPressed: () {
-                    contraller.nextPage(
-                      duration: Duration(seconds: 1),
-                      curve: Curves.easeIn,
-                    );
+                    if (initialPage == 2) {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => SelectLoginScreen(),
+                        ),
+                      );
+                    } else {
+                      contraller.nextPage(
+                        duration: Duration(seconds: 1),
+                        curve: Curves.easeIn,
+                      );
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.appLightGreenColor,
@@ -138,6 +155,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-Widget anmitaedWidget(int index) {
-  return AnimatedContainer(duration: Duration(seconds: 1));
+Widget anmitaedWidget({required int index}) {
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      AnimatedContainer(
+        margin: EdgeInsets.only(right: 5),
+        duration: Duration(milliseconds: 800),
+        width: index == 0 ? 30 : 10,
+        height: 6,
+        decoration: BoxDecoration(
+          color: Colors.amber,
+          borderRadius: BorderRadius.circular(100),
+        ),
+      ),
+      AnimatedContainer(
+        margin: EdgeInsets.only(right: 5),
+        duration: Duration(milliseconds: 800),
+        width: index == 1 ? 30 : 10,
+        height: 6,
+        decoration: BoxDecoration(
+          color: Colors.amber,
+          borderRadius: BorderRadius.circular(100),
+        ),
+      ),
+      AnimatedContainer(
+        margin: EdgeInsets.only(right: 5),
+        duration: Duration(milliseconds: 800),
+        width: index == 2 ? 30 : 10,
+        height: 6,
+        decoration: BoxDecoration(
+          color: Colors.amber,
+          borderRadius: BorderRadius.circular(100),
+        ),
+      ),
+    ],
+  );
 }
