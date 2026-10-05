@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:uniconnect_platform/view/login/select_login_screen.dart';
 import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
+import 'package:uniconnect_platform/view/onboarding_screens/onboarding_screen.dart';
 import 'package:uniconnect_platform/view/onboarding_screens/splash_screen.dart';
 
 void main() {
@@ -23,7 +24,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       debugShowCheckedModeBanner: false,
-      home: SelectLoginScreen(),
+      home: OnboardingScreen(),
     );
   }
 }

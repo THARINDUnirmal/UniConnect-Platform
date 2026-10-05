@@ -12,101 +12,8 @@ class SplashScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          Container(
-            width: double.infinity,
-            height: double.infinity,
-            decoration: BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage("assets/images/spash screen background.png"),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 130,
-            child: SizedBox(
-              width: width * 1,
-              child: Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadiusGeometry.circular(50),
-                  child: Image.asset(
-                    "assets/images/Logo.png",
-                    width: 130,
-                    height: 150,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 270,
-            child: SizedBox(
-              width: width * 1,
-              child: Column(
-                children: [
-                  RichText(
-                    text: TextSpan(
-                      text: "Uni",
-                      style: TextStyle(
-                        color: Color(0xff00372a),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 35,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: "Connect",
-                          style: TextStyle(
-                            color: Color(0xff0aa646),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  SizedBox(
-                    width: 400,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 25,
-                        vertical: 5,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          Text(
-                            "• Connect",
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xff335a4b).withOpacity(0.7),
-                            ),
-                          ),
-                          Text(
-                            "• Share",
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xff335a4b).withOpacity(0.7),
-                            ),
-                          ),
-                          Text(
-                            "• Grow",
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xff335a4b).withOpacity(0.7),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          Image.asset("assets/images/loginback.png"),
+
           Container(
             width: width * 1,
             height: height * 1,
@@ -116,7 +23,9 @@ class SplashScreen extends StatelessWidget {
                   Colors.transparent,
                   Colors.transparent,
                   Colors.transparent,
-                  Colors.white,
+                  Colors.black87,
+                  Colors.black,
+                  Colors.black,
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -124,7 +33,7 @@ class SplashScreen extends StatelessWidget {
             ),
           ),
           Positioned(
-            bottom: 40,
+            bottom: 50,
             child: SizedBox(
               width: width * 1,
               child: Column(
@@ -132,14 +41,24 @@ class SplashScreen extends StatelessWidget {
                 children: [
                   Text(
                     textAlign: TextAlign.center,
-                    "Your University Commiunity\nin One Place",
+                    "More Than a Campus\nIt’s a Community",
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 20,
+                      fontSize: 30,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   SizedBox(height: 20),
+                  Text(
+                    textAlign: TextAlign.center,
+                    "Connect with the people around you, discover new experiences, and make every part of your university journey more meaningful.",
+                    style: TextStyle(
+                      color: Colors.white,
+
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                  SizedBox(height: 30),
                   InkWell(
                     onTap: () {
                       Navigator.pushReplacement(
@@ -149,18 +68,30 @@ class SplashScreen extends StatelessWidget {
                         ),
                       );
                     },
-                    child: Container(
-                      width: 65,
-                      height: 65,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.arrow_right_alt_outlined,
-                          size: 30,
-                          color: Colors.green,
+                    child: SizedBox(
+                      width: width * 0.8,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => OnboardingScreen(),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: width * 0.2,
+                            vertical: height * 0.015,
+                          ),
+                        ),
+                        child: Text(
+                          "Get Started",
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
                         ),
                       ),
                     ),
