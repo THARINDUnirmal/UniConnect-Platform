@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uniconnect_platform/firebase_options.dart';
+import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
 import 'package:uniconnect_platform/view/onboarding_screens/splash_screen.dart';
 
 void main() async {
