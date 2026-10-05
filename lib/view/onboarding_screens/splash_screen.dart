@@ -23,6 +23,7 @@ class SplashScreen extends StatelessWidget {
                   Colors.transparent,
                   Colors.transparent,
                   Colors.transparent,
+                  Colors.transparent,
                   Colors.black87,
                   Colors.black,
                   Colors.black,

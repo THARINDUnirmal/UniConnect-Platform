@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/main_screen/home_screen.dart';
+import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 import 'package:uniconnect_platform/widgets/custom_text_field.dart';
 import 'package:uniconnect_platform/widgets/svg_icon_widget.dart';
 
@@ -261,7 +262,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       if (_formKey.currentState!.validate()) {
                         Navigator.pushReplacement(
                           context,
-                          MaterialPageRoute(builder: (context) => HomeScreen()),
+                          MaterialPageRoute(builder: (context) => MainScreen()),
                         );
                       }
                     },
