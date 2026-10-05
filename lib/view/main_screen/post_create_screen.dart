@@ -18,10 +18,6 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Text(
           isPost ? "Create Post" : "Create Reel",
           style: GoogleFonts.lobster(fontSize: 22, color: Colors.black),
@@ -33,7 +29,6 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -123,7 +118,11 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildMediaButton(Icons.image_outlined, 'Photo', Colors.green),
-                _buildMediaButton(Icons.videocam_outlined, 'Video', Colors.green),
+                _buildMediaButton(
+                  Icons.videocam_outlined,
+                  'Video',
+                  Colors.green,
+                ),
                 _buildMediaButton(Icons.movie_outlined, 'Reel', Colors.green),
               ],
             ),

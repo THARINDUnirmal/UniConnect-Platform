@@ -3,8 +3,7 @@ import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/widgets/custom_text_field.dart';
 
 class SignInScreen extends StatefulWidget {
- const new({super.key});
-  
+  const new({super.key});
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -112,9 +111,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             });
                           },
                           activeColor: AppColors.appLightGreenColor,
-                          side: BorderSide(color:Colors.black54,
-                          width:1.5,
-                          ),
+                          side: BorderSide(color: Colors.black54, width: 1.5),
                         ),
                         Text(
                           "Remember Me",

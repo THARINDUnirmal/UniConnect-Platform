@@ -1,13 +1,8 @@
 import 'package:flutter/material.dart';
 
-class ChatModel {
-  final String message;
-  final bool isMyMessage;
-  final Color messageColor;
+class ChatMessage {
+  final String text;
+  final bool isUser;
 
-  new({
-    required this.message,
-    required this.isMyMessage,
-    required this.messageColor,
-  });
+  ChatMessage({required this.text, required this.isUser});
 }
