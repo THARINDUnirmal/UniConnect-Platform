@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
-class SelectLoginScreen extends StatelessWidget {
+class SelectLoginScreen extends StatefulWidget {
   const SelectLoginScreen({super.key});
 
+  @override
+  State<SelectLoginScreen> createState() => _SelectLoginScreenState();
+}
+
+class _SelectLoginScreenState extends State<SelectLoginScreen> {
+  bool anonymousLoading = false;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -73,15 +80,24 @@ class SelectLoginScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 20),
                         InkWell(
-                          onTap: () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => MainScreen(),
-                              ),
+                          onTap: () async {
+                            setState(() {
+                              anonymousLoading = true;
+                            });
+                            await AuthServices().anonymousUserCreate(
+                              context: context,
                             );
+                            if (context.mounted) {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => MainScreen(),
+                                ),
+                              );
+                            }
                           },
                           child: buttonWidget(
+                            isLoading: anonymousLoading,
                             imageUrl: "assets/icons/anonymous icon.svg",
                             text: "Continue with Guest",
                             isBlack: true,
@@ -90,6 +106,7 @@ class SelectLoginScreen extends StatelessWidget {
                         ),
 
                         buttonWidget(
+                          isLoading: false,
                           imageUrl: "assets/icons/google-icon.svg",
                           text: "Continue with Apple",
                           isBlack: false,
@@ -104,6 +121,7 @@ class SelectLoginScreen extends StatelessWidget {
                             );
                           },
                           child: buttonWidget(
+                            isLoading: false,
                             imageUrl: "assets/icons/mail.svg",
                             text: "Continue with Email",
                             isBlack: false,
@@ -126,6 +144,7 @@ Widget buttonWidget({
   required String imageUrl,
   required String text,
   required bool isBlack,
+  required bool isLoading,
   Color? color,
 }) {
   return Container(
@@ -137,20 +156,38 @@ Widget buttonWidget({
       borderRadius: BorderRadius.circular(1000),
       color: isBlack ? Colors.black : Colors.white,
     ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        SvgPicture.asset(imageUrl, width: 25, color: color),
-        SizedBox(width: 10),
-        Text(
-          text,
-          style: TextStyle(
-            color: isBlack ? Colors.white : Colors.black,
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
+    child: isLoading
+        ? Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(
+                color: isBlack ? Colors.white : Colors.black,
+              ),
+              SizedBox(width: 15),
+              Text(
+                "Login . . .",
+                style: TextStyle(
+                  color: isBlack ? Colors.white : Colors.black,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          )
+        : Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SvgPicture.asset(imageUrl, width: 25, color: color),
+              SizedBox(width: 10),
+              Text(
+                text,
+                style: TextStyle(
+                  color: isBlack ? Colors.white : Colors.black,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
-    ),
   );
 }
