@@ -101,6 +101,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             },
           ),
           Positioned(
+            top: 50,
+            right: 10,
+            child: GestureDetector(
+              onTap: () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => SelectLoginScreen()),
+                );
+              },
+              child: Container(
+                width: 90,
+                height: 40,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  color: Colors.white,
+                ),
+                child: Center(
+                  child: Text(
+                    "Skip >",
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
             bottom: 100,
             child: SizedBox(
               width: width * 1,

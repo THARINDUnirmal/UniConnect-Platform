@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
+import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
 class SelectLoginScreen extends StatelessWidget {
   const SelectLoginScreen({super.key});
@@ -71,11 +72,21 @@ class SelectLoginScreen extends StatelessWidget {
                           ),
                         ),
                         SizedBox(height: 20),
-                        buttonWidget(
-                          imageUrl: "assets/icons/anonymous icon.svg",
-                          text: "Continue with Guest",
-                          isBlack: true,
-                          color: Colors.white,
+                        InkWell(
+                          onTap: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MainScreen(),
+                              ),
+                            );
+                          },
+                          child: buttonWidget(
+                            imageUrl: "assets/icons/anonymous icon.svg",
+                            text: "Continue with Guest",
+                            isBlack: true,
+                            color: Colors.white,
+                          ),
                         ),
 
                         buttonWidget(
