@@ -1,12 +1,12 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:uniconnect_platform/view/login/select_login_screen.dart';
-import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
-import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
-import 'package:uniconnect_platform/view/onboarding_screens/onboarding_screen.dart';
+import 'package:uniconnect_platform/firebase_options.dart';
 import 'package:uniconnect_platform/view/onboarding_screens/splash_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(MyApp());
 }
 
