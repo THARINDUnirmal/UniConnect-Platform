@@ -24,7 +24,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       debugShowCheckedModeBanner: false,
-      home: OnboardingScreen(),
+      home: SignInScreen(),
     );
   }
 }
