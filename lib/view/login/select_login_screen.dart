@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
 import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
@@ -14,6 +15,7 @@ class SelectLoginScreen extends StatefulWidget {
 
 class _SelectLoginScreenState extends State<SelectLoginScreen> {
   bool anonymousLoading = false;
+  bool googleLoading = false;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,7 +93,7 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => MainScreen(),
+                                  builder: (context) => AuthWrapper(),
                                 ),
                               );
                             }
@@ -105,11 +107,27 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                           ),
                         ),
 
-                        buttonWidget(
-                          isLoading: false,
-                          imageUrl: "assets/icons/google-icon.svg",
-                          text: "Continue with Apple",
-                          isBlack: false,
+                        InkWell(
+                          onTap: () async {
+                            setState(() {
+                              googleLoading = true;
+                            });
+                            await AuthServices().googleSignInMethord(context);
+                            if (context.mounted) {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => AuthWrapper(),
+                                ),
+                              );
+                            }
+                          },
+                          child: buttonWidget(
+                            isLoading: googleLoading,
+                            imageUrl: "assets/icons/google-icon.svg",
+                            text: "Continue with Apple",
+                            isBlack: false,
+                          ),
                         ),
                         InkWell(
                           onTap: () {

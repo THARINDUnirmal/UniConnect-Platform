@@ -1,14 +1,64 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
 
 class AuthServices {
   FirebaseAuth auth = FirebaseAuth.instance;
+  final GoogleSignIn googleSignIn = GoogleSignIn();
+
+  //google sign in method
+  Future<void> googleSignInMethord(BuildContext context) async {
+    try {
+      final GoogleSignInAccount? account = await googleSignIn.signIn();
+
+      if (account == null) {
+        if (context.mounted) {
+          PopUpMessages().showErrorSnackBar(
+            context,
+            "Signed in with Google unsuccessfully!",
+          );
+        }
+
+        return;
+      }
+
+      final GoogleSignInAuthentication authAcc = await account.authentication;
+
+      final AuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: authAcc.accessToken,
+        idToken: authAcc.idToken,
+      );
+
+      await auth.signInWithCredential(credential);
+
+      if (context.mounted) {
+        PopUpMessages().showSuccessSnackBar(
+          context,
+          "Signed in with Google successfully!",
+        );
+      }
+    } on FirebaseAuthException catch (error) {
+      // if (context.mounted) {
+
+      // }
+    } catch (error) {
+      if (context.mounted) {
+        PopUpMessages().showErrorSnackBar(
+          context,
+          "Signed in with Google unsuccessfully!",
+        );
+      }
+    }
+  }
+
+  // get currunt user
+  User get curruntUserData => auth.currentUser!;
 
   //anonymous login
   Future<void> anonymousUserCreate({required BuildContext context}) async {
     try {
-      Future.delayed(Duration(seconds: 2));
+      Future.delayed(Duration(seconds: 1));
       await auth.signInAnonymously();
       PopUpMessages().showSuccessSnackBar(
         context,
@@ -44,5 +94,11 @@ class AuthServices {
     } catch (error) {
       print(error.toString());
     }
+  }
+
+  //log out
+  Future<void> logOut({required BuildContext context}) async {
+    await auth.signOut();
+    PopUpMessages().showSuccessSnackBar(context, "Log Out Successfull");
   }
 }
