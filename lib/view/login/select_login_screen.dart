@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
-import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
 import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
-import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
 class SelectLoginScreen extends StatefulWidget {
   const SelectLoginScreen({super.key});
@@ -89,19 +87,14 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                             await AuthServices().anonymousUserCreate(
                               context: context,
                             );
-                            if (context.mounted) {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => AuthWrapper(),
-                                ),
-                              );
-                            }
+                            setState(() {
+                              anonymousLoading = true;
+                            });
                           },
                           child: buttonWidget(
                             isLoading: anonymousLoading,
                             imageUrl: "assets/icons/anonymous icon.svg",
-                            text: "Continue with Guest",
+                            text: "Continue with Guest ",
                             isBlack: true,
                             color: Colors.white,
                           ),
@@ -113,19 +106,14 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                               googleLoading = true;
                             });
                             await AuthServices().googleSignInMethord(context);
-                            if (context.mounted) {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => AuthWrapper(),
-                                ),
-                              );
-                            }
+                            setState(() {
+                              googleLoading = false;
+                            });
                           },
                           child: buttonWidget(
                             isLoading: googleLoading,
                             imageUrl: "assets/icons/google-icon.svg",
-                            text: "Continue with Apple",
+                            text: "Continue with Google",
                             isBlack: false,
                           ),
                         ),
@@ -141,7 +129,7 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                           child: buttonWidget(
                             isLoading: false,
                             imageUrl: "assets/icons/mail.svg",
-                            text: "Continue with Email",
+                            text: "Continue with Email ",
                             isBlack: false,
                           ),
                         ),
