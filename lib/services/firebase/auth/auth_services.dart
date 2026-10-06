@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
+import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
 
 class AuthServices {
   FirebaseAuth auth = FirebaseAuth.instance;
@@ -31,6 +32,12 @@ class AuthServices {
       );
 
       await auth.signInWithCredential(credential);
+      if (context.mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => AuthWrapper()),
+        );
+      }
 
       if (context.mounted) {
         PopUpMessages().showSuccessSnackBar(
@@ -60,6 +67,12 @@ class AuthServices {
     try {
       Future.delayed(Duration(seconds: 1));
       await auth.signInAnonymously();
+      if (context.mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => AuthWrapper()),
+        );
+      }
       PopUpMessages().showSuccessSnackBar(
         context,
         'Account created successfully!',
