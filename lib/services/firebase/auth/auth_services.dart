@@ -84,11 +84,19 @@ class AuthServices {
 
   //email Login
   Future<void> emailSignIn({
+    required BuildContext context,
     required String email,
     required String password,
   }) async {
     try {
       await auth.signInWithEmailAndPassword(email: email, password: password);
+
+      if (context.mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => AuthWrapper()),
+        );
+      }
     } catch (error) {
       print(error.toString());
     }
@@ -96,6 +104,7 @@ class AuthServices {
 
   //register user using email and password
   Future<void> createUserUsingEmail({
+    required BuildContext context,
     required String email,
     required String password,
   }) async {
@@ -104,6 +113,12 @@ class AuthServices {
         email: email,
         password: password,
       );
+      if (context.mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => AuthWrapper()),
+        );
+      }
     } catch (error) {
       print(error.toString());
     }
