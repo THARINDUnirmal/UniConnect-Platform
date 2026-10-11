@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
-import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 import 'package:uniconnect_platform/widgets/custom_text_field.dart';
 import 'package:uniconnect_platform/widgets/svg_icon_widget.dart';
 
@@ -15,6 +15,9 @@ class _SignInScreenState extends State<SignInScreen> {
   bool isRememberMe = false;
   bool _obscurePassword = true;
   bool _isLogin = true;
+  bool _isLoading = false;
+  bool _googleLoading = false;
+  bool _anonymusLoading = false;
 
   //formKey
   final _formKey = GlobalKey<FormState>();
@@ -23,6 +26,45 @@ class _SignInScreenState extends State<SignInScreen> {
   final TextEditingController _emailContraller = TextEditingController();
   final TextEditingController _passwordContraller = TextEditingController();
   final TextEditingController _nameContraller = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailContraller.dispose();
+    _nameContraller.dispose();
+    _passwordContraller.dispose();
+    super.dispose();
+  }
+
+  //email login function
+  Future<void> emailLogin({
+    required BuildContext context,
+    required String userEmail,
+    required String userPassword,
+  }) async {
+    try {
+      await AuthServices().emailSignIn(
+        context: context,
+        email: userEmail,
+        password: userPassword,
+      );
+    } catch (error) {}
+  }
+
+  //email register function
+  Future<void> registerEmail({
+    required BuildContext context,
+    required String userName,
+    required String userEmail,
+    required String userPassword,
+  }) async {
+    try {
+      await AuthServices().createUserUsingEmail(
+        context: context,
+        email: userEmail,
+        password: userPassword,
+      );
+    } catch (error) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +181,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   controller: _emailContraller,
                                   title: "Email",
                                   hitText: "Enter your Email",
+                                  obscureText: false,
                                   validator: (value) {
                                     if (value == null || value.trim().isEmpty) {
                                       return 'Please enter your email';
@@ -159,6 +202,12 @@ class _SignInScreenState extends State<SignInScreen> {
                                   controller: _passwordContraller,
                                   title: "Password",
                                   hitText: "Enter your Password",
+                                  obscureText: _obscurePassword ? true : false,
+                                  onTap: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
                                   icon: _obscurePassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined,
@@ -207,6 +256,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   controller: _nameContraller,
                                   title: "Full Name",
                                   hitText: "Enter your Name",
+                                  obscureText: false,
                                   validator: (value) {
                                     if (value!.isEmpty) {
                                       return "Please Enater Name";
@@ -219,6 +269,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   controller: _emailContraller,
                                   title: "Email",
                                   hitText: "Enter your Email",
+                                  obscureText: false,
                                   validator: (value) {
                                     if (value == null || value.trim().isEmpty) {
                                       return 'Please enter your email';
@@ -239,6 +290,12 @@ class _SignInScreenState extends State<SignInScreen> {
                                   controller: _passwordContraller,
                                   title: "Password",
                                   hitText: "Enter your Password",
+                                  obscureText: _obscurePassword ? true : false,
+                                  onTap: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
                                   icon: _obscurePassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined,
@@ -292,14 +349,36 @@ class _SignInScreenState extends State<SignInScreen> {
                     SizedBox(height: 30),
                     Center(
                       child: ElevatedButton(
-                        onPressed: () {
-                          if (_formKey.currentState!.validate()) {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => MainScreen(),
-                              ),
-                            );
+                        onPressed: () async {
+                          if (_isLogin) {
+                            if (_formKey.currentState!.validate()) {
+                              setState(() {
+                                _isLoading = true;
+                              });
+                              await emailLogin(
+                                userEmail: _emailContraller.text.trim(),
+                                userPassword: _passwordContraller.text.trim(),
+                                context: context,
+                              );
+                              setState(() {
+                                _isLoading = false;
+                              });
+                            }
+                          } else {
+                            if (_formKey.currentState!.validate()) {
+                              setState(() {
+                                _isLoading = true;
+                              });
+                              await registerEmail(
+                                userName: _nameContraller.text.trim(),
+                                userEmail: _emailContraller.text.trim(),
+                                userPassword: _passwordContraller.text.trim(),
+                                context: context,
+                              );
+                              setState(() {
+                                _isLoading = false;
+                              });
+                            }
                           }
                         },
                         style: ElevatedButton.styleFrom(
@@ -309,14 +388,16 @@ class _SignInScreenState extends State<SignInScreen> {
                             vertical: height * 0.015,
                           ),
                         ),
-                        child: Text(
-                          _isLogin ? "Login" : "Create",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
-                        ),
+                        child: _isLoading
+                            ? CircularProgressIndicator(color: Colors.white)
+                            : Text(
+                                _isLogin ? "Login" : "Create",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18,
+                                ),
+                              ),
                       ),
                     ),
                     SizedBox(height: 30),
@@ -339,10 +420,40 @@ class _SignInScreenState extends State<SignInScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SvgIconWidget(imageUrl: "assets/icons/google-icon.svg"),
+                        GestureDetector(
+                          onTap: () async {
+                            setState(() {
+                              _googleLoading = true;
+                            });
+
+                            await AuthServices().googleSignInMethord(context);
+                            setState(() {
+                              _googleLoading = false;
+                            });
+                          },
+                          child: SvgIconWidget(
+                            imageUrl: "assets/icons/google-icon.svg",
+                            isLoading: _googleLoading,
+                          ),
+                        ),
                         SizedBox(width: 20),
-                        SvgIconWidget(
-                          imageUrl: "assets/icons/anonymous icon.svg",
+                        GestureDetector(
+                          onTap: () async {
+                            setState(() {
+                              _anonymusLoading = true;
+                            });
+
+                            await AuthServices().anonymousUserCreate(
+                              context: context,
+                            );
+                            setState(() {
+                              _anonymusLoading = false;
+                            });
+                          },
+                          child: SvgIconWidget(
+                            imageUrl: "assets/icons/anonymous icon.svg",
+                            isLoading: _anonymusLoading,
+                          ),
                         ),
                       ],
                     ),
@@ -365,10 +476,16 @@ class _SignInScreenState extends State<SignInScreen> {
                             if (_isLogin) {
                               setState(() {
                                 _isLogin = false;
+                                _emailContraller.clear();
+                                _nameContraller.clear();
+                                _passwordContraller.clear();
                               });
                             } else {
                               setState(() {
                                 _isLogin = true;
+                                _emailContraller.clear();
+                                _nameContraller.clear();
+                                _passwordContraller.clear();
                               });
                             }
                           },
