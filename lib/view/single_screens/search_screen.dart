@@ -18,6 +18,7 @@ class _SearchScreenState extends State<SearchScreen> {
           "Search",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
+        
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -69,10 +70,25 @@ class _SearchScreenState extends State<SearchScreen> {
 
               //----- Recomend people ------
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "Recommended People",
+                    "Recent",
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+
+                  SizedBox(
+                    width: 100,
+                    height: 40,
+                    child: Center(
+                      child: Text(
+                        "See All  >",
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
