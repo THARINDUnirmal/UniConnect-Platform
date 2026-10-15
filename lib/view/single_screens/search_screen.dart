@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 
 class SearchScreen extends StatefulWidget {
