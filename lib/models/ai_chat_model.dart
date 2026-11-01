@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-class ChatMessage {
+class AiChatMessage {
   final String text;
   final bool isUser;
 
-  ChatMessage({required this.text, required this.isUser});
+  AiChatMessage({required this.text, required this.isUser});
 }

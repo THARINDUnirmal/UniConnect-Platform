@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:uniconnect_platform/models/chat_model.dart';
+import 'package:uniconnect_platform/models/ai_chat_model.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -16,7 +16,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  final List<ChatMessage> _messages = [];
+  final List<AiChatMessage> _messages = [];
 
   static const String apiKey =
       "AQ.Ab8RN6LpKZAoL3VMvzcSS2Of3gFwfamBPx13RcZmkKZ5Bbjt7w";
@@ -35,7 +35,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _controller.clear();
 
     setState(() {
-      _messages.add(ChatMessage(text: message, isUser: true));
+      _messages.add(AiChatMessage(text: message, isUser: true));
 
       _isLoading = true;
     });
@@ -70,7 +70,7 @@ class _ChatScreenState extends State<ChatScreen> {
           final text = candidates[0]['content']['parts'][0]['text'] ?? '';
 
           setState(() {
-            _messages.add(ChatMessage(text: text, isUser: false));
+            _messages.add(AiChatMessage(text: text, isUser: false));
           });
         } else {
           _showError('Gemini returned an empty response.');
@@ -103,7 +103,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _showError(String message) {
     setState(() {
-      _messages.add(ChatMessage(text: '⚠️ $message', isUser: false));
+      _messages.add(AiChatMessage(text: '⚠️ $message', isUser: false));
     });
   }
 
@@ -411,7 +411,7 @@ class _ChatScreenState extends State<ChatScreen> {
 }
 
 class MessageBubble extends StatelessWidget {
-  final ChatMessage message;
+  final AiChatMessage message;
 
   const MessageBubble({super.key, required this.message});
 
