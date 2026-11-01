@@ -1,0 +1,40 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
+
+class UserFirebaseServices {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  final String _collection = 'users';
+
+  //save user
+  Future<void> saveUser(UserModel user) async {
+    await _firestore
+        .collection(_collection)
+        .doc(user.userId)
+        .set(user.toJson());
+  }
+
+  //get user
+  Future<UserModel?> getUser(String userId) async {
+    final doc = await _firestore.collection(_collection).doc(userId).get();
+
+    if (doc.exists && doc.data() != null) {
+      return UserModel.fromJson(doc.data()!);
+    }
+
+    return null;
+  }
+
+  //delete user
+  Future<void> deleteUser(String userId) async {
+    await _firestore.collection(_collection).doc(userId).delete();
+  }
+
+  //update user
+  Future<void> updateUser(
+    String userId,
+    Map<String, dynamic> updatedData,
+  ) async {
+    await _firestore.collection(_collection).doc(userId).update(updatedData);
+  }
+}
