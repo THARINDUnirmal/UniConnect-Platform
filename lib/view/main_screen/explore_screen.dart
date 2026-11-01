@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/single_screens/groups_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/jobs_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const new({super.key});
@@ -109,6 +110,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           setState(() {
                             index = 2;
                           });
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => JobsScreen(),
+                            ),
+                          );
                         },
                         selected: index == 2 ? true : false,
                         text: "Jobs",

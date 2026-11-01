@@ -17,7 +17,6 @@ class _SearchScreenState extends State<SearchScreen> {
           "Search",
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -67,7 +66,6 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
               SizedBox(height: 30),
 
-              //----- Recomend people ------
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -99,7 +97,6 @@ class _SearchScreenState extends State<SearchScreen> {
               userCard(),
               SizedBox(height: 20),
 
-              // ------  People you may know --------
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -127,14 +124,17 @@ class _SearchScreenState extends State<SearchScreen> {
 
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    friendCard(),
-                    friendCard(),
-                    friendCard(),
-                    friendCard(),
-                    friendCard(),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Row(
+                    children: [
+                      friendCard(),
+                      friendCard(),
+                      friendCard(),
+                      friendCard(),
+                      friendCard(),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -145,7 +145,6 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-// --------  Recommend people function --------
 Widget userCard() {
   return Container(
     margin: EdgeInsets.only(bottom: 15),
@@ -196,8 +195,6 @@ Widget userCard() {
     ),
   );
 }
-
-// --------  May Know people function --------
 
 Widget friendCard() {
   return Container(
