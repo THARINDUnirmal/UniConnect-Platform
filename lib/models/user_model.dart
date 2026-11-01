@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uniconnect_platform/models/job_model.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
 
@@ -50,30 +51,28 @@ class UserModel {
       followingCount: json['followingCount'] ?? 0,
 
       savedPost: (json['savedPost'] as List<dynamic>? ?? [])
-          .map((e) => PostModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => PostModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
 
       userPost: (json['userPost'] as List<dynamic>? ?? [])
-          .map((e) => PostModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => PostModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
 
       backgroundImageUrl: json['backgroundImageUrl'] ?? '',
       userEmail: json['userEmail'] ?? '',
 
       savedJobs: (json['savedJobs'] as List<dynamic>? ?? [])
-          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => JobModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
 
       userFriends: (json['userFriends'] as List<dynamic>? ?? [])
-          .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => UserModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
 
       isUserVerified: json['isUserVerified'] ?? false,
 
-      accountCreateDate: json['accountCreateDate'] != null
-          ? (json['accountCreateDate'] is DateTime
-                ? json['accountCreateDate']
-                : DateTime.parse(json['accountCreateDate']))
+      accountCreateDate: json['accountCreateDate'] is Timestamp
+          ? (json['accountCreateDate'] as Timestamp).toDate()
           : DateTime.now(),
     );
   }
@@ -97,7 +96,7 @@ class UserModel {
       'savedJobs': savedJobs.map((e) => e.toJson()).toList(),
       'userFriends': userFriends.map((e) => e.toJson()).toList(),
 
-      'accountCreateDate': accountCreateDate.toIso8601String(),
+      'accountCreateDate': Timestamp.fromDate(accountCreateDate),
     };
   }
 }

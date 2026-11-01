@@ -8,10 +8,10 @@ class UserFirebaseServices {
 
   //save user
   Future<void> saveUser(UserModel user) async {
-    await _firestore
-        .collection(_collection)
-        .doc(user.userId)
-        .set(user.toJson());
+    await _firestore.collection('users').doc(user.userId).set({
+      ...user.toJson(),
+      'accountCreateDate': FieldValue.serverTimestamp(),
+    });
   }
 
   //get user

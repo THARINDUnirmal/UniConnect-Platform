@@ -1,9 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class PostModel {
   final String id;
   final String postCaption;
+
+  // Post owner basic information
   final String postAddUserId;
   final String postAddUserName;
   final String postAddUserPhotoUrl;
+
   final DateTime postAddedDate;
   final String postAddedTime;
   final String postImageUrl;
@@ -30,8 +35,8 @@ class PostModel {
       postAddUserName: json['postAddUserName'] ?? '',
       postAddUserPhotoUrl: json['postAddUserPhotoUrl'] ?? '',
 
-      postAddedDate: json['postAddedDate'] != null
-          ? DateTime.parse(json['postAddedDate'])
+      postAddedDate: json['postAddedDate'] is Timestamp
+          ? (json['postAddedDate'] as Timestamp).toDate()
           : DateTime.now(),
 
       postAddedTime: json['postAddedTime'] ?? '',
@@ -49,7 +54,8 @@ class PostModel {
       'postAddUserName': postAddUserName,
       'postAddUserPhotoUrl': postAddUserPhotoUrl,
 
-      'postAddedDate': postAddedDate.toIso8601String(),
+      'postAddedDate': Timestamp.fromDate(postAddedDate),
+
       'postAddedTime': postAddedTime,
       'postImageUrl': postImageUrl,
       'postLikeCount': postLikeCount,
