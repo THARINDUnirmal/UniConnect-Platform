@@ -32,12 +32,12 @@ class AuthServices {
       );
 
       await auth.signInWithCredential(credential);
-      if (context.mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => AuthWrapper()),
-        );
-      }
+      // if (context.mounted) {
+      //   Navigator.pushReplacement(
+      //     context,
+      //     MaterialPageRoute(builder: (context) => AuthWrapper()),
+      //   );
+      // }
 
       if (context.mounted) {
         PopUpMessages().showSuccessSnackBar(

@@ -1,7 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
+import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
 import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
 
 class SelectLoginScreen extends StatefulWidget {
@@ -14,6 +18,12 @@ class SelectLoginScreen extends StatefulWidget {
 class _SelectLoginScreenState extends State<SelectLoginScreen> {
   bool anonymousLoading = false;
   bool googleLoading = false;
+
+  //save user data in firebase cloud_firestore
+  Future<void> saveUserData({required UserModel userData}) async {
+    await UserFirebaseServices().saveUser(userData);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -106,6 +116,37 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                               googleLoading = true;
                             });
                             await AuthServices().googleSignInMethord(context);
+                            User user = AuthServices().curruntUserData;
+                            UserModel userD = UserModel(
+                              userId: user.uid,
+                              name: user.displayName ?? "No Name",
+                              university: "",
+                              photoUrl: user.photoURL!,
+                              bio: "",
+                              followersCount: 0,
+                              postCount: 0,
+                              followingCount: 0,
+                              savedPost: [],
+                              userPost: [],
+                              backgroundImageUrl: "",
+                              userEmail: user.email ?? "No Email",
+                              savedJobs: [],
+                              userFriends: [],
+                              isUserVerified: true,
+                              accountCreateDate: DateTime.now(),
+                            );
+                            await saveUserData(userData: userD);
+
+                            //navigate
+                            if (context.mounted) {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => AuthWrapper(),
+                                ),
+                              );
+                            }
+
                             setState(() {
                               googleLoading = false;
                             });

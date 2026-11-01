@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
 
@@ -15,6 +17,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int selectedTab = 0;
   User currentUser = AuthServices().curruntUserData;
 
+  UserModel userData = UserModel(
+    userId: "",
+    name: "",
+    university: "",
+    photoUrl: "",
+    bio: "",
+    followersCount: 0,
+    postCount: 0,
+    followingCount: 0,
+    savedPost: [],
+    userPost: [],
+    backgroundImageUrl: "",
+    userEmail: "",
+    savedJobs: [],
+    userFriends: [],
+    isUserVerified: false,
+    accountCreateDate: DateTime.now(),
+  );
+
+  //get User data
+  Future<void> userDataGet() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (currentUser == null) return;
+    UserModel? userD = await UserFirebaseServices().getUser(currentUser.uid);
+    setState(() {
+      userData = userD!;
+    });
+  }
+
   List<String> tabTitles = ["Posts", "Reels", "Media", "saved"];
 
   List<String> postImages = [
@@ -25,6 +57,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0",
     "https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0",
   ];
+  @override
+  void initState() {
+    super.initState();
+    userDataGet();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,11 +120,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      currentUser.isAnonymous
-                          ? "Anonymous User"
-                          : "Tharindu Nirmal",
+                      userData.name!,
                       style: TextStyle(
                         fontSize: 20,
+                        color: Colors.black,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
