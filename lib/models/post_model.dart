@@ -1,9 +1,9 @@
-import 'package:uniconnect_platform/models/user_model.dart';
-
 class PostModel {
   final String id;
   final String postCaption;
-  final UserModel postAddUserData;
+  final String postAddUserId;
+  final String postAddUserName;
+  final String postAddUserPhotoUrl;
   final DateTime postAddedDate;
   final String postAddedTime;
   final String postImageUrl;
@@ -12,7 +12,9 @@ class PostModel {
   PostModel({
     required this.id,
     required this.postCaption,
-    required this.postAddUserData,
+    required this.postAddUserId,
+    required this.postAddUserName,
+    required this.postAddUserPhotoUrl,
     required this.postAddedDate,
     required this.postAddedTime,
     required this.postImageUrl,
@@ -23,10 +25,15 @@ class PostModel {
     return PostModel(
       id: json['id'] ?? '',
       postCaption: json['postCaption'] ?? '',
-      postAddUserData: UserModel.fromJson(json['postAddUserData'] ?? {}),
+
+      postAddUserId: json['postAddUserId'] ?? '',
+      postAddUserName: json['postAddUserName'] ?? '',
+      postAddUserPhotoUrl: json['postAddUserPhotoUrl'] ?? '',
+
       postAddedDate: json['postAddedDate'] != null
           ? DateTime.parse(json['postAddedDate'])
           : DateTime.now(),
+
       postAddedTime: json['postAddedTime'] ?? '',
       postImageUrl: json['postImageUrl'] ?? '',
       postLikeCount: json['postLikeCount'] ?? 0,
@@ -37,7 +44,11 @@ class PostModel {
     return {
       'id': id,
       'postCaption': postCaption,
-      'postAddUserData': postAddUserData.toJson(),
+
+      'postAddUserId': postAddUserId,
+      'postAddUserName': postAddUserName,
+      'postAddUserPhotoUrl': postAddUserPhotoUrl,
+
       'postAddedDate': postAddedDate.toIso8601String(),
       'postAddedTime': postAddedTime,
       'postImageUrl': postImageUrl,
