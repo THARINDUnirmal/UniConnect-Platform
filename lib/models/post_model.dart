@@ -3,16 +3,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class PostModel {
   final String id;
   final String postCaption;
-
-  // Post owner basic information
   final String postAddUserId;
   final String postAddUserName;
   final String postAddUserPhotoUrl;
-
   final DateTime postAddedDate;
   final String postAddedTime;
   final String postImageUrl;
   final int postLikeCount;
+  final bool isPrivatePost;
 
   PostModel({
     required this.id,
@@ -24,6 +22,7 @@ class PostModel {
     required this.postAddedTime,
     required this.postImageUrl,
     required this.postLikeCount,
+    required this.isPrivatePost,
   });
 
   factory PostModel.fromJson(Map<String, dynamic> json) {
@@ -42,6 +41,7 @@ class PostModel {
       postAddedTime: json['postAddedTime'] ?? '',
       postImageUrl: json['postImageUrl'] ?? '',
       postLikeCount: json['postLikeCount'] ?? 0,
+      isPrivatePost: json['isPrivatePost'] ?? false,
     );
   }
 

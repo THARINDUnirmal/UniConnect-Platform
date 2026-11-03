@@ -6,12 +6,16 @@ class PostFirebaseServices {
 
   final String _collection = 'posts';
 
-  //save post
+  // Save post
   Future<void> savePost(PostModel post) async {
-    await _firestore.collection(_collection).doc(post.id).set({
+    final docRef = _firestore.collection(_collection).doc(post.id);
+
+    await docRef.set({
       ...post.toJson(),
       'postAddedDate': FieldValue.serverTimestamp(),
     });
+
+    await docRef.update({"id": docRef.id});
   }
 
   //get single post
@@ -70,5 +74,19 @@ class PostFirebaseServices {
         .get();
 
     return snapshot.docs.map((doc) => PostModel.fromJson(doc.data())).toList();
+  }
+
+  // get user post real time
+  Stream<List<PostModel>> getPostsByUserIdStream(String userId) {
+    return _firestore
+        .collection(_collection)
+        .where('postAddUserId', isEqualTo: userId)
+        .orderBy('postAddedDate', descending: true)
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map((doc) => PostModel.fromJson(doc.data()))
+              .toList();
+        });
   }
 }
