@@ -6,16 +6,22 @@ class PostFirebaseServices {
 
   final String _collection = 'posts';
 
-  // Save post
+  //save Post
   Future<void> savePost(PostModel post) async {
-    final docRef = _firestore.collection(_collection).doc(post.id);
+    try {
+      final Map<String, dynamic> firebaseData = {
+        ...post.toJson(),
+        'postAddedDate': FieldValue.serverTimestamp(),
+      };
 
-    await docRef.set({
-      ...post.toJson(),
-      'postAddedDate': FieldValue.serverTimestamp(),
-    });
+      final DocumentReference docRef = await _firestore
+          .collection(_collection)
+          .add(firebaseData);
 
-    await docRef.update({"id": docRef.id});
+      await docRef.update({"id": docRef.id});
+    } catch (e) {
+      print("Error saving post: $e");
+    }
   }
 
   //get single post
