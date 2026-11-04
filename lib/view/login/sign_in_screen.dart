@@ -1,6 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
 import 'package:uniconnect_platform/widgets/custom_text_field.dart';
 import 'package:uniconnect_platform/widgets/svg_icon_widget.dart';
 
@@ -18,6 +22,11 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _isLoading = false;
   bool _googleLoading = false;
   bool _anonymusLoading = false;
+
+  //save user data in firebase cloud_firestore
+  Future<void> saveUserData({required UserModel userData}) async {
+    await UserFirebaseServices().saveUser(userData);
+  }
 
   //formKey
   final _formKey = GlobalKey<FormState>();
@@ -53,7 +62,6 @@ class _SignInScreenState extends State<SignInScreen> {
   //email register function
   Future<void> registerEmail({
     required BuildContext context,
-    required String userName,
     required String userEmail,
     required String userPassword,
   }) async {
@@ -360,6 +368,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                 userPassword: _passwordContraller.text.trim(),
                                 context: context,
                               );
+
                               setState(() {
                                 _isLoading = false;
                               });
@@ -370,11 +379,41 @@ class _SignInScreenState extends State<SignInScreen> {
                                 _isLoading = true;
                               });
                               await registerEmail(
-                                userName: _nameContraller.text.trim(),
                                 userEmail: _emailContraller.text.trim(),
                                 userPassword: _passwordContraller.text.trim(),
                                 context: context,
                               );
+
+                              User user = AuthServices().curruntUserData;
+                              UserModel userD = UserModel(
+                                userId: user.uid,
+                                name: _nameContraller.text,
+                                university: "",
+                                photoUrl: user.photoURL!,
+                                bio: "",
+                                followersCount: 0,
+                                postCount: 0,
+                                followingCount: 0,
+                                savedPost: [],
+                                userPost: [],
+                                backgroundImageUrl: "",
+                                userEmail: user.email ?? "No Email",
+                                savedJobs: [],
+                                userFriends: [],
+                                isUserVerified: true,
+                                accountCreateDate: DateTime.now(),
+                              );
+                              await saveUserData(userData: userD);
+
+                              //navigate
+                              if (context.mounted) {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => AuthWrapper(),
+                                  ),
+                                );
+                              }
                               setState(() {
                                 _isLoading = false;
                               });
@@ -427,6 +466,36 @@ class _SignInScreenState extends State<SignInScreen> {
                             });
 
                             await AuthServices().googleSignInMethord(context);
+                            User user = AuthServices().curruntUserData;
+                            UserModel userD = UserModel(
+                              userId: user.uid,
+                              name: user.displayName ?? "No Name",
+                              university: "",
+                              photoUrl: user.photoURL!,
+                              bio: "",
+                              followersCount: 0,
+                              postCount: 0,
+                              followingCount: 0,
+                              savedPost: [],
+                              userPost: [],
+                              backgroundImageUrl: "",
+                              userEmail: user.email ?? "No Email",
+                              savedJobs: [],
+                              userFriends: [],
+                              isUserVerified: true,
+                              accountCreateDate: DateTime.now(),
+                            );
+                            await saveUserData(userData: userD);
+
+                            //navigate
+                            if (context.mounted) {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => AuthWrapper(),
+                                ),
+                              );
+                            }
                             setState(() {
                               _googleLoading = false;
                             });

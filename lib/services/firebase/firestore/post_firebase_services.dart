@@ -6,15 +6,25 @@ class PostFirebaseServices {
 
   final String _collection = 'posts';
 
-  // 1. SAVE POST
+  //save Post
   Future<void> savePost(PostModel post) async {
-    await _firestore.collection(_collection).doc(post.id).set({
-      ...post.toJson(),
-      'postAddedDate': FieldValue.serverTimestamp(),
-    });
+    try {
+      final Map<String, dynamic> firebaseData = {
+        ...post.toJson(),
+        'postAddedDate': FieldValue.serverTimestamp(),
+      };
+
+      final DocumentReference docRef = await _firestore
+          .collection(_collection)
+          .add(firebaseData);
+
+      await docRef.update({"id": docRef.id});
+    } catch (e) {
+      print("Error saving post: $e");
+    }
   }
 
-  // 2. GET SINGLE POST
+  //get single post
   Future<PostModel?> getPost(String postId) async {
     final doc = await _firestore.collection(_collection).doc(postId).get();
 
@@ -25,7 +35,7 @@ class PostFirebaseServices {
     return PostModel.fromJson(doc.data()!);
   }
 
-  // 3. GET ALL POSTS (LATEST FIRST)
+  //get all post
   Future<List<PostModel>> getAllPosts() async {
     final snapshot = await _firestore
         .collection(_collection)
@@ -35,7 +45,7 @@ class PostFirebaseServices {
     return snapshot.docs.map((doc) => PostModel.fromJson(doc.data())).toList();
   }
 
-  // 4. GET POSTS REAL-TIME (LATEST FIRST)
+  // get post real time
   Stream<List<PostModel>> getPostsStream() {
     return _firestore
         .collection(_collection)
@@ -48,16 +58,41 @@ class PostFirebaseServices {
         });
   }
 
-  // 5. DELETE POST
+  //delete post
   Future<void> deletePost(String postId) async {
     await _firestore.collection(_collection).doc(postId).delete();
   }
 
-  // 6. UPDATE POST
+  //update post
   Future<void> updatePost(
     String postId,
     Map<String, dynamic> updatedData,
   ) async {
     await _firestore.collection(_collection).doc(postId).update(updatedData);
+  }
+
+  //get post by user id
+  Future<List<PostModel>> getPostsByUserId(String userId) async {
+    final snapshot = await _firestore
+        .collection(_collection)
+        .where('postAddUserId', isEqualTo: userId)
+        .orderBy('postAddedDate', descending: true)
+        .get();
+
+    return snapshot.docs.map((doc) => PostModel.fromJson(doc.data())).toList();
+  }
+
+  // get user post real time
+  Stream<List<PostModel>> getPostsByUserIdStream(String userId) {
+    return _firestore
+        .collection(_collection)
+        .where('postAddUserId', isEqualTo: userId)
+        .orderBy('postAddedDate', descending: true)
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map((doc) => PostModel.fromJson(doc.data()))
+              .toList();
+        });
   }
 }
