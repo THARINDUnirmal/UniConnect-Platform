@@ -59,6 +59,7 @@ class PostModel {
       'postAddedTime': postAddedTime,
       'postImageUrl': postImageUrl,
       'postLikeCount': postLikeCount,
+      'isPrivatePost': isPrivatePost,
     };
   }
 }

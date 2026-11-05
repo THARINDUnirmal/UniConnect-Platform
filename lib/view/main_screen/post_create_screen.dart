@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 
 class PostCreateScreen extends StatefulWidget {
   const PostCreateScreen({super.key});
@@ -10,6 +14,143 @@ class PostCreateScreen extends StatefulWidget {
 
 class _PostCreateScreenState extends State<PostCreateScreen> {
   bool isPost = true;
+  File? image;
+  bool isUploading = true;
+
+  Future<void> pickImage(ImageSource source, BuildContext context) async {
+    try {
+      final ImagePicker pickImager = ImagePicker();
+      final picked = await pickImager.pickImage(source: source);
+      if (picked == null) return;
+
+      setState(() {
+        image = File(picked.path);
+      });
+    } catch (error) {
+      print("Image picker error: $error");
+    }
+  }
+
+  //bottomsheet methord
+  Future<void> pickImageSheet() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return Container(
+          padding: EdgeInsets.all(15),
+          width: double.infinity,
+          height: 300,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                    },
+                    child: Icon(Icons.close),
+                  ),
+                ],
+              ),
+              Text(
+                "Add a Photo",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 5),
+              Text(
+                textAlign: TextAlign.center,
+                "Choose a photo from your gallery or capture a new one using your camera",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.normal,
+                  color: Colors.black45,
+                ),
+              ),
+              SizedBox(height: 20),
+              Container(
+                margin: EdgeInsets.only(bottom: 10),
+                width: MediaQuery.of(context).size.width * 0.8,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(100),
+                  color: Color(0xff2b2626),
+                ),
+                child: InkWell(
+                  onTap: () async {
+                    await pickImage(ImageSource.gallery, context);
+                    Navigator.pop(context);
+                  },
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SvgPicture.asset(
+                        "assets/icons/images.svg",
+                        width: 20,
+                        color: Colors.white,
+                        fit: BoxFit.cover,
+                      ),
+
+                      SizedBox(width: 15),
+                      Text(
+                        "Gallery",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                width: MediaQuery.of(context).size.width * 0.8,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(100),
+                  color: Colors.white,
+                ),
+                child: InkWell(
+                  onTap: () async {
+                    await pickImage(ImageSource.camera, context);
+                    Navigator.pop(context);
+                  },
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SvgPicture.asset(
+                        "assets/icons/camera.svg",
+                        width: 20,
+                        color: Colors.black,
+                        fit: BoxFit.cover,
+                      ),
+
+                      SizedBox(width: 15),
+                      Text(
+                        "Camera",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,8 +244,6 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
               ],
             ),
             const SizedBox(height: 24),
-
-            // --- Form Layout, Media Buttons, Text Field, Tags ---
             const Text(
               'Add to your post',
               style: TextStyle(
@@ -117,7 +256,16 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildMediaButton(Icons.image_outlined, 'Photo', Colors.green),
+                InkWell(
+                  onTap: () async {
+                    await pickImageSheet();
+                  },
+                  child: _buildMediaButton(
+                    Icons.image_outlined,
+                    'Photo',
+                    Colors.green,
+                  ),
+                ),
                 _buildMediaButton(
                   Icons.videocam_outlined,
                   'Video',
@@ -126,6 +274,37 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                 _buildMediaButton(Icons.movie_outlined, 'Reel', Colors.green),
               ],
             ),
+            SizedBox(height: 20),
+
+            image == null
+                ? SizedBox()
+                : Container(
+                    width: 300,
+                    height: 300,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadiusGeometry.circular(20),
+                      child: Stack(
+                        children: [
+                          Image(
+                            image: FileImage(image!),
+                            width: 300,
+                            fit: BoxFit.cover,
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                image = null;
+                              });
+                            },
+                            icon: Icon(Icons.close, color: Colors.black),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(12),
@@ -181,14 +360,30 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                   ),
                 ),
                 onPressed: () {},
-                child: const Text(
-                  'Post',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: isUploading
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CircularProgressIndicator(color: Colors.white),
+                          SizedBox(width: 10),
+                          Text(
+                            "Uploading . . .",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        'Post',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ),
           ],
