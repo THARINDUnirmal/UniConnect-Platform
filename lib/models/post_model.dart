@@ -25,6 +25,7 @@ class PostModel {
     required this.postVisibility,
   });
 
+  // From JSON
   factory PostModel.fromJson(Map<String, dynamic> json) {
     return PostModel(
       id: json['id'] ?? '',
@@ -36,15 +37,19 @@ class PostModel {
 
       postAddedDate: json['postAddedDate'] is Timestamp
           ? (json['postAddedDate'] as Timestamp).toDate()
+          : json['postAddedDate'] is DateTime
+          ? json['postAddedDate']
           : DateTime.now(),
 
       postAddedTime: json['postAddedTime'] ?? '',
+
       postImageUrl: json['postImageUrl'] ?? '',
-      postLikeCount: json['postLikeCount'] ?? 0,
-      postVisibility: json['postVisibility'] ?? "Public",
+      postLikeCount: (json['postLikeCount'] as num?)?.toInt() ?? 0,
+      postVisibility: json['postVisibility'] ?? 'Public',
     );
   }
 
+  // To JSON
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -55,11 +60,38 @@ class PostModel {
       'postAddUserPhotoUrl': postAddUserPhotoUrl,
 
       'postAddedDate': Timestamp.fromDate(postAddedDate),
-
       'postAddedTime': postAddedTime,
+
       'postImageUrl': postImageUrl,
       'postLikeCount': postLikeCount,
       'postVisibility': postVisibility,
     };
+  }
+
+  // Copy With
+  PostModel copyWith({
+    String? id,
+    String? postCaption,
+    String? postAddUserId,
+    String? postAddUserName,
+    String? postAddUserPhotoUrl,
+    DateTime? postAddedDate,
+    String? postAddedTime,
+    String? postImageUrl,
+    int? postLikeCount,
+    String? postVisibility,
+  }) {
+    return PostModel(
+      id: id ?? this.id,
+      postCaption: postCaption ?? this.postCaption,
+      postAddUserId: postAddUserId ?? this.postAddUserId,
+      postAddUserName: postAddUserName ?? this.postAddUserName,
+      postAddUserPhotoUrl: postAddUserPhotoUrl ?? this.postAddUserPhotoUrl,
+      postAddedDate: postAddedDate ?? this.postAddedDate,
+      postAddedTime: postAddedTime ?? this.postAddedTime,
+      postImageUrl: postImageUrl ?? this.postImageUrl,
+      postLikeCount: postLikeCount ?? this.postLikeCount,
+      postVisibility: postVisibility ?? this.postVisibility,
+    );
   }
 }

@@ -39,6 +39,9 @@ class UserModel {
     required this.accountCreateDate,
   });
 
+  // Lowercase name used for case-insensitive searching.
+  String get nameSearch => name.trim().toLowerCase();
+
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       userId: json['userId'] ?? '',
@@ -81,6 +84,7 @@ class UserModel {
     return {
       'userId': userId,
       'name': name,
+      'nameSearch': nameSearch,
       'bio': bio,
       'userEmail': userEmail,
       'university': university,
