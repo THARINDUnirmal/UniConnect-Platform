@@ -1,9 +1,15 @@
 import 'dart:io';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
+import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
 class PostCreateScreen extends StatefulWidget {
   const PostCreateScreen({super.key});
@@ -15,8 +21,9 @@ class PostCreateScreen extends StatefulWidget {
 class _PostCreateScreenState extends State<PostCreateScreen> {
   bool isPost = true;
   File? image;
-  bool isUploading = true;
+  bool isUploading = false;
   String visibility = "Public";
+  TextEditingController _captionController = TextEditingController();
 
   Future<void> pickImage(ImageSource source, BuildContext context) async {
     try {
@@ -64,7 +71,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                 "Add a Photo",
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 5),
+              SizedBox(height: 10),
               Text(
                 textAlign: TextAlign.center,
                 "Choose a photo from your gallery or capture a new one using your camera",
@@ -75,17 +82,29 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                 ),
               ),
               SizedBox(height: 20),
-              sheetButton(
-                context: context,
-                text: "Gallery",
-                iconUrl: "assets/icons/images.svg",
+              GestureDetector(
+                onTap: () async {
+                  await pickImage(ImageSource.gallery, context);
+                  Navigator.pop(context);
+                },
+                child: sheetButton(
+                  context: context,
+                  text: "Gallery",
+                  iconUrl: "assets/icons/images.svg",
+                ),
               ),
-              sheetButton(
-                context: context,
-                text: "Camera",
-                iconUrl: "assets/icons/camera.svg",
-                buttonColor: Colors.white,
-                iconColor: Colors.black,
+              GestureDetector(
+                onTap: () async {
+                  await pickImage(ImageSource.camera, context);
+                  Navigator.pop(context);
+                },
+                child: sheetButton(
+                  context: context,
+                  text: "Camera",
+                  iconUrl: "assets/icons/camera.svg",
+                  buttonColor: Colors.white,
+                  iconColor: Colors.black,
+                ),
               ),
             ],
           ),
@@ -128,7 +147,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     "Who Can See Your Post?",
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
-                  SizedBox(height: 5),
+                  SizedBox(height: 10),
                   Text(
                     textAlign: TextAlign.center,
                     "Choose who can view your post and control your audience",
@@ -140,11 +159,10 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                   ),
                   SizedBox(height: 20),
 
-                  // Public
                   sheetButton(
                     context: context,
-                    text: "Public",
-                    iconUrl: "assets/icons/images.svg",
+                    text: "Public ",
+                    iconUrl: "assets/icons/Public.svg",
                     buttonColor: visibility == "Public"
                         ? Colors.black
                         : Colors.white,
@@ -158,11 +176,10 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     },
                   ),
 
-                  // Friends
                   sheetButton(
                     context: context,
                     text: "Friends",
-                    iconUrl: "assets/icons/camera.svg",
+                    iconUrl: "assets/icons/Friends.svg",
                     buttonColor: visibility == "Friends"
                         ? Colors.black
                         : Colors.white,
@@ -176,11 +193,10 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     },
                   ),
 
-                  // Only Me
                   sheetButton(
                     context: context,
                     text: "Only Me",
-                    iconUrl: "assets/icons/camera.svg",
+                    iconUrl: "assets/icons/Only Me.svg",
                     buttonColor: visibility == "Only Me"
                         ? Colors.black
                         : Colors.white,
@@ -367,7 +383,8 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                 border: Border.all(color: Colors.grey.shade300),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const TextField(
+              child: TextField(
+                controller: _captionController,
                 maxLines: 5,
                 decoration: InputDecoration(
                   hintText: "What's on your mind?",
@@ -397,7 +414,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                   Icon(Icons.location_on_outlined, color: Colors.grey),
                   SizedBox(width: 12),
                   Text(
-                    'Add Location',
+                    'Sri Lanka',
                     style: TextStyle(color: Colors.grey, fontSize: 16),
                   ),
                 ],
@@ -414,7 +431,53 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     borderRadius: BorderRadius.circular(25),
                   ),
                 ),
-                onPressed: () {},
+                onPressed: () async {
+                  User currentUser = AuthServices().curruntUserData;
+                  if (currentUser.isAnonymous) {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Please Create a real account to continue",
+                    );
+                  } else if (image!.path.isEmpty) {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Please add a photo to continue",
+                    );
+                  } else if (isUploading) {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Please wait until your previous photo has finished uploading",
+                    );
+                  } else {
+                    setState(() {
+                      isUploading = true;
+                    });
+
+                    PostModel post = PostModel(
+                      id: "1",
+                      postCaption: _captionController.text,
+                      postAddUserId: currentUser.uid,
+                      postAddUserName: currentUser.displayName!,
+                      postAddUserPhotoUrl: currentUser.photoURL!,
+                      postAddedDate: DateTime.now(),
+                      postAddedTime: DateTime.now().timeZoneName,
+                      postImageUrl: "Image",
+                      postLikeCount: 0,
+                      postVisibility: visibility,
+                    );
+
+                    await PostFirebaseServices().savePost(post);
+                    PopUpMessages().showSuccessSnackBar(context, "Post Added!");
+                    setState(() {
+                      isUploading = false;
+                    });
+
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (context) => MainScreen()),
+                    );
+                  }
+                },
                 child: isUploading
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
