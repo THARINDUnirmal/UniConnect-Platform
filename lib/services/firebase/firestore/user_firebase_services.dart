@@ -37,4 +37,30 @@ class UserFirebaseServices {
   ) async {
     await _firestore.collection(_collection).doc(userId).update(updatedData);
   }
+
+  // SEARCH USERS BY NAME
+  Future<List<UserModel>> searchUsers(String searchText) async {
+    try {
+      if (searchText.trim().isEmpty) {
+        return [];
+      }
+
+      final String searchName = searchText.trim();
+
+      final snapshot = await _firestore
+          .collection(_collection)
+          .orderBy('name')
+          .startAt([searchName])
+          .endAt(['$searchName\uf8ff'])
+          .limit(10)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        return UserModel.fromJson({...doc.data(), 'userId': doc.id});
+      }).toList();
+    } catch (e) {
+      print('Error searching users: $e');
+      rethrow;
+    }
+  }
 }
