@@ -378,45 +378,58 @@ class _SignInScreenState extends State<SignInScreen> {
                               setState(() {
                                 _isLoading = true;
                               });
-                              await registerEmail(
-                                userEmail: _emailContraller.text.trim(),
-                                userPassword: _passwordContraller.text.trim(),
-                                context: context,
-                              );
 
-                              User user = AuthServices().curruntUserData;
-                              UserModel userD = UserModel(
-                                userId: user.uid,
-                                name: _nameContraller.text,
-                                university: "",
-                                photoUrl: user.photoURL!,
-                                bio: "",
-                                followersCount: 0,
-                                postCount: 0,
-                                followingCount: 0,
-                                savedPost: [],
-                                userPost: [],
-                                backgroundImageUrl: "",
-                                userEmail: user.email ?? "No Email",
-                                savedJobs: [],
-                                userFriends: [],
-                                isUserVerified: true,
-                                accountCreateDate: DateTime.now(),
-                              );
-                              await saveUserData(userData: userD);
+                              try {
+                                await registerEmail(
+                                  userEmail: _emailContraller.text.trim(),
+                                  userPassword: _passwordContraller.text.trim(),
+                                  context: context,
+                                );
 
-                              //navigate
-                              if (context.mounted) {
+                                User user = AuthServices().curruntUserData;
+
+                                UserModel userD = UserModel(
+                                  userId: user.uid,
+                                  name: _nameContraller.text.trim(),
+                                  university: "",
+                                  photoUrl: user.photoURL ?? "",
+                                  bio: "",
+                                  followersCount: 0,
+                                  postCount: 0,
+                                  followingCount: 0,
+                                  savedPost: [],
+                                  userPost: [],
+                                  backgroundImageUrl: "",
+                                  userEmail: user.email ?? "No Email",
+                                  savedJobs: [],
+                                  userFriends: [],
+                                  isUserVerified: true,
+                                  accountCreateDate: DateTime.now(),
+                                );
+
+                                await saveUserData(userData: userD);
+
+                                if (!mounted) return;
+
                                 Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
                                     builder: (context) => AuthWrapper(),
                                   ),
                                 );
+
+                                _emailContraller.clear();
+                                _nameContraller.clear();
+                                _passwordContraller.clear();
+                              } catch (e) {
+                                debugPrint("Registration Error: $e");
+                              } finally {
+                                if (mounted) {
+                                  setState(() {
+                                    _isLoading = false;
+                                  });
+                                }
                               }
-                              setState(() {
-                                _isLoading = false;
-                              });
                             }
                           }
                         },

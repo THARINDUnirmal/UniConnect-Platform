@@ -113,12 +113,6 @@ class AuthServices {
         email: email,
         password: password,
       );
-      if (context.mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => AuthWrapper()),
-        );
-      }
     } catch (error) {
       print(error.toString());
     }
