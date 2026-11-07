@@ -433,49 +433,83 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                 ),
                 onPressed: () async {
                   User currentUser = AuthServices().curruntUserData;
+
                   if (currentUser.isAnonymous) {
                     PopUpMessages().showErrorSnackBar(
                       context,
-                      "Please Create a real account to continue",
+                      "Please create a real account to continue",
                     );
-                  } else if (image!.path.isEmpty) {
+                    return;
+                  }
+
+                  if (image == null || image!.path.isEmpty) {
                     PopUpMessages().showErrorSnackBar(
                       context,
                       "Please add a photo to continue",
                     );
-                  } else if (isUploading) {
+                    return;
+                  }
+
+                  if (isUploading) {
                     PopUpMessages().showErrorSnackBar(
                       context,
                       "Please wait until your previous photo has finished uploading",
                     );
-                  } else {
-                    setState(() {
-                      isUploading = true;
-                    });
+                    return;
+                  }
+
+                  if (currentUser.displayName == null ||
+                      currentUser.photoURL == null) {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Please complete your profile before posting",
+                    );
+                    return;
+                  }
+
+                  setState(() {
+                    isUploading = true;
+                  });
+
+                  try {
+                    final now = DateTime.now();
 
                     PostModel post = PostModel(
                       id: "1",
-                      postCaption: _captionController.text,
+                      postCaption: _captionController.text.trim(),
                       postAddUserId: currentUser.uid,
                       postAddUserName: currentUser.displayName!,
                       postAddUserPhotoUrl: currentUser.photoURL!,
-                      postAddedDate: DateTime.now(),
-                      postAddedTime: DateTime.now().timeZoneName,
+                      postAddedDate: now,
+                      postAddedTime: now.timeZoneName,
                       postImageUrl: "Image",
                       postLikeCount: 0,
                       postVisibility: visibility,
                     );
 
                     await PostFirebaseServices().savePost(post);
+
+                    if (!mounted) return;
+
                     PopUpMessages().showSuccessSnackBar(context, "Post Added!");
-                    setState(() {
-                      isUploading = false;
-                    });
 
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (context) => MainScreen()),
                     );
+                  } catch (e) {
+                    if (!mounted) return;
+
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Failed to add post. Please try again.",
+                    );
+                  } finally {
+                    if (mounted) {
+                      setState(() {
+                        isUploading = false;
+                      });
+                    }
                   }
                 },
                 child: isUploading
