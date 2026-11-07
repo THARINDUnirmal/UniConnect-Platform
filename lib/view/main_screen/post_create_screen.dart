@@ -1,5 +1,15 @@
+import 'dart:io';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
+import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
 class PostCreateScreen extends StatefulWidget {
   const PostCreateScreen({super.key});
@@ -10,6 +20,203 @@ class PostCreateScreen extends StatefulWidget {
 
 class _PostCreateScreenState extends State<PostCreateScreen> {
   bool isPost = true;
+  File? image;
+  bool isUploading = false;
+  String visibility = "Public";
+  TextEditingController _captionController = TextEditingController();
+
+  Future<void> pickImage(ImageSource source, BuildContext context) async {
+    try {
+      final ImagePicker pickImager = ImagePicker();
+      final picked = await pickImager.pickImage(source: source);
+      if (picked == null) return;
+
+      setState(() {
+        image = File(picked.path);
+      });
+    } catch (error) {
+      print("Image picker error: $error");
+    }
+  }
+
+  //bottomsheet methord
+  Future<void> pickImageSheet() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return Container(
+          padding: EdgeInsets.all(15),
+          width: double.infinity,
+          height: 300,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                    },
+                    child: Icon(Icons.close),
+                  ),
+                ],
+              ),
+              Text(
+                "Add a Photo",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 10),
+              Text(
+                textAlign: TextAlign.center,
+                "Choose a photo from your gallery or capture a new one using your camera",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.normal,
+                  color: Colors.black45,
+                ),
+              ),
+              SizedBox(height: 20),
+              GestureDetector(
+                onTap: () async {
+                  await pickImage(ImageSource.gallery, context);
+                  Navigator.pop(context);
+                },
+                child: sheetButton(
+                  context: context,
+                  text: "Gallery",
+                  iconUrl: "assets/icons/images.svg",
+                ),
+              ),
+              GestureDetector(
+                onTap: () async {
+                  await pickImage(ImageSource.camera, context);
+                  Navigator.pop(context);
+                },
+                child: sheetButton(
+                  context: context,
+                  text: "Camera",
+                  iconUrl: "assets/icons/camera.svg",
+                  buttonColor: Colors.white,
+                  iconColor: Colors.black,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  //visibility select sheet
+  void visibilitySheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: EdgeInsets.all(15),
+              width: double.infinity,
+              height: 350,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(20),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pop(context);
+                        },
+                        child: Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    "Who Can See Your Post?",
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    textAlign: TextAlign.center,
+                    "Choose who can view your post and control your audience",
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.normal,
+                      color: Colors.black45,
+                    ),
+                  ),
+                  SizedBox(height: 20),
+
+                  sheetButton(
+                    context: context,
+                    text: "Public ",
+                    iconUrl: "assets/icons/Public.svg",
+                    buttonColor: visibility == "Public"
+                        ? Colors.black
+                        : Colors.white,
+                    iconColor: visibility == "Public"
+                        ? Colors.white
+                        : Colors.black,
+                    onTap: () {
+                      setModalState(() {
+                        visibility = "Public";
+                      });
+                    },
+                  ),
+
+                  sheetButton(
+                    context: context,
+                    text: "Friends",
+                    iconUrl: "assets/icons/Friends.svg",
+                    buttonColor: visibility == "Friends"
+                        ? Colors.black
+                        : Colors.white,
+                    iconColor: visibility == "Friends"
+                        ? Colors.white
+                        : Colors.black,
+                    onTap: () {
+                      setModalState(() {
+                        visibility = "Friends";
+                      });
+                    },
+                  ),
+
+                  sheetButton(
+                    context: context,
+                    text: "Only Me",
+                    iconUrl: "assets/icons/Only Me.svg",
+                    buttonColor: visibility == "Only Me"
+                        ? Colors.black
+                        : Colors.white,
+                    iconColor: visibility == "Only Me"
+                        ? Colors.white
+                        : Colors.black,
+                    onTap: () {
+                      setModalState(() {
+                        visibility = "Only Me";
+                      });
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,8 +310,6 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
               ],
             ),
             const SizedBox(height: 24),
-
-            // --- Form Layout, Media Buttons, Text Field, Tags ---
             const Text(
               'Add to your post',
               style: TextStyle(
@@ -117,15 +322,60 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildMediaButton(Icons.image_outlined, 'Photo', Colors.green),
-                _buildMediaButton(
-                  Icons.videocam_outlined,
-                  'Video',
-                  Colors.green,
+                InkWell(
+                  onTap: () async {
+                    await pickImageSheet();
+                  },
+                  child: _buildMediaButton(
+                    Icons.image_outlined,
+                    'Photo',
+                    Colors.green,
+                  ),
+                ),
+                InkWell(
+                  onTap: () {
+                    visibilitySheet();
+                  },
+                  child: _buildMediaButton(
+                    Icons.visibility_outlined,
+                    'Visibility',
+                    Colors.green,
+                  ),
                 ),
                 _buildMediaButton(Icons.movie_outlined, 'Reel', Colors.green),
               ],
             ),
+            SizedBox(height: 20),
+
+            image == null
+                ? SizedBox()
+                : Container(
+                    width: 300,
+                    height: 300,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadiusGeometry.circular(20),
+                      child: Stack(
+                        children: [
+                          Image(
+                            image: FileImage(image!),
+                            width: 300,
+                            fit: BoxFit.cover,
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                image = null;
+                              });
+                            },
+                            icon: Icon(Icons.close, color: Colors.black),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(12),
@@ -133,7 +383,8 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                 border: Border.all(color: Colors.grey.shade300),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const TextField(
+              child: TextField(
+                controller: _captionController,
                 maxLines: 5,
                 decoration: InputDecoration(
                   hintText: "What's on your mind?",
@@ -163,7 +414,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                   Icon(Icons.location_on_outlined, color: Colors.grey),
                   SizedBox(width: 12),
                   Text(
-                    'Add Location',
+                    'Sri Lanka',
                     style: TextStyle(color: Colors.grey, fontSize: 16),
                   ),
                 ],
@@ -180,15 +431,77 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     borderRadius: BorderRadius.circular(25),
                   ),
                 ),
-                onPressed: () {},
-                child: const Text(
-                  'Post',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                onPressed: () async {
+                  User currentUser = AuthServices().curruntUserData;
+                  if (currentUser.isAnonymous) {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Please Create a real account to continue",
+                    );
+                  } else if (image!.path.isEmpty) {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Please add a photo to continue",
+                    );
+                  } else if (isUploading) {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "Please wait until your previous photo has finished uploading",
+                    );
+                  } else {
+                    setState(() {
+                      isUploading = true;
+                    });
+
+                    PostModel post = PostModel(
+                      id: "1",
+                      postCaption: _captionController.text,
+                      postAddUserId: currentUser.uid,
+                      postAddUserName: currentUser.displayName!,
+                      postAddUserPhotoUrl: currentUser.photoURL!,
+                      postAddedDate: DateTime.now(),
+                      postAddedTime: DateTime.now().timeZoneName,
+                      postImageUrl: "Image",
+                      postLikeCount: 0,
+                      postVisibility: visibility,
+                    );
+
+                    await PostFirebaseServices().savePost(post);
+                    PopUpMessages().showSuccessSnackBar(context, "Post Added!");
+                    setState(() {
+                      isUploading = false;
+                    });
+
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (context) => MainScreen()),
+                    );
+                  }
+                },
+                child: isUploading
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CircularProgressIndicator(color: Colors.white),
+                          SizedBox(width: 10),
+                          Text(
+                            "Uploading . . .",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        'Post',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ),
           ],
@@ -228,4 +541,48 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       ),
     );
   }
+}
+
+//sheet Buttons
+Widget sheetButton({
+  required BuildContext context,
+  required String text,
+  required String iconUrl,
+  Color? buttonColor,
+  Color? iconColor,
+  VoidCallback? onTap,
+}) {
+  return Container(
+    margin: EdgeInsets.only(bottom: 10),
+    width: MediaQuery.of(context).size.width * 0.8,
+    height: 50,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(100),
+      color: buttonColor ?? Color(0xff2b2626),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(100),
+      onTap: onTap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SvgPicture.asset(
+            iconUrl,
+            width: 20,
+            color: iconColor ?? Colors.white,
+            fit: BoxFit.cover,
+          ),
+          SizedBox(width: 15),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: iconColor ?? Colors.white,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
