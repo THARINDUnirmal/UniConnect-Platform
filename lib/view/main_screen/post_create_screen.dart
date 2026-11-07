@@ -74,76 +74,86 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                 ),
               ),
               SizedBox(height: 20),
-              Container(
-                margin: EdgeInsets.only(bottom: 10),
-                width: MediaQuery.of(context).size.width * 0.8,
-                height: 50,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(100),
-                  color: Color(0xff2b2626),
-                ),
-                child: InkWell(
-                  onTap: () async {
-                    await pickImage(ImageSource.gallery, context);
-                    Navigator.pop(context);
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SvgPicture.asset(
-                        "assets/icons/images.svg",
-                        width: 20,
-                        color: Colors.white,
-                        fit: BoxFit.cover,
-                      ),
+              sheetButton(
+                context: context,
+                text: "Gallery",
+                iconUrl: "assets/icons/images.svg",
+              ),
+              sheetButton(
+                context: context,
+                text: "Camera",
+                iconUrl: "assets/icons/camera.svg",
+                buttonColor: Colors.white,
+                iconColor: Colors.black,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
-                      SizedBox(width: 15),
-                      Text(
-                        "Gallery",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+  //visibility select sheet
+  void visibilitySheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return Container(
+          padding: EdgeInsets.all(15),
+          width: double.infinity,
+          height: 350,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                    },
+                    child: Icon(Icons.close),
                   ),
+                ],
+              ),
+              Text(
+                "Who Can See Your Post?",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 5),
+              Text(
+                textAlign: TextAlign.center,
+                "Choose who can view your post and control your audience",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.normal,
+                  color: Colors.black45,
                 ),
               ),
-              Container(
-                width: MediaQuery.of(context).size.width * 0.8,
-                height: 50,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(100),
-                  color: Colors.white,
-                ),
-                child: InkWell(
-                  onTap: () async {
-                    await pickImage(ImageSource.camera, context);
-                    Navigator.pop(context);
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SvgPicture.asset(
-                        "assets/icons/camera.svg",
-                        width: 20,
-                        color: Colors.black,
-                        fit: BoxFit.cover,
-                      ),
-
-                      SizedBox(width: 15),
-                      Text(
-                        "Camera",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              SizedBox(height: 20),
+              sheetButton(
+                context: context,
+                text: "Public",
+                iconUrl: "assets/icons/images.svg",
+              ),
+              sheetButton(
+                context: context,
+                text: "Friends",
+                iconUrl: "assets/icons/camera.svg",
+                buttonColor: Colors.white,
+                iconColor: Colors.black,
+              ),
+              sheetButton(
+                context: context,
+                text: "Only Me",
+                iconUrl: "assets/icons/camera.svg",
+                buttonColor: Colors.white,
+                iconColor: Colors.black,
               ),
             ],
           ),
@@ -266,10 +276,15 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     Colors.green,
                   ),
                 ),
-                _buildMediaButton(
-                  Icons.videocam_outlined,
-                  'Video',
-                  Colors.green,
+                InkWell(
+                  onTap: () {
+                    visibilitySheet();
+                  },
+                  child: _buildMediaButton(
+                    Icons.visibility_outlined,
+                    'Visibility',
+                    Colors.green,
+                  ),
                 ),
                 _buildMediaButton(Icons.movie_outlined, 'Reel', Colors.green),
               ],
@@ -423,4 +438,49 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       ),
     );
   }
+}
+
+//sheet Buttons
+Widget sheetButton({
+  required BuildContext context,
+  required String text,
+  required String iconUrl,
+  Color? buttonColor,
+  Color? iconColor,
+}) {
+  return Container(
+    margin: EdgeInsets.only(bottom: 10),
+    width: MediaQuery.of(context).size.width * 0.8,
+    height: 50,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(100),
+      color: buttonColor ?? Color(0xff2b2626),
+    ),
+    child: InkWell(
+      onTap: () async {
+        //  Navigator.pop(context);
+      },
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SvgPicture.asset(
+            iconUrl,
+            width: 20,
+            color: iconColor ?? Colors.white,
+            fit: BoxFit.cover,
+          ),
+
+          SizedBox(width: 15),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: iconColor ?? Colors.white,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
