@@ -16,6 +16,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
   bool isPost = true;
   File? image;
   bool isUploading = true;
+  String visibility = "Public";
 
   Future<void> pickImage(ImageSource source, BuildContext context) async {
     try {
@@ -98,65 +99,104 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
     showModalBottomSheet(
       context: context,
       builder: (context) {
-        return Container(
-          padding: EdgeInsets.all(15),
-          width: double.infinity,
-          height: 350,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: EdgeInsets.all(15),
+              width: double.infinity,
+              height: 350,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(20),
+                ),
+              ),
+              child: Column(
                 children: [
-                  GestureDetector(
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.pop(context);
+                        },
+                        child: Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    "Who Can See Your Post?",
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    textAlign: TextAlign.center,
+                    "Choose who can view your post and control your audience",
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.normal,
+                      color: Colors.black45,
+                    ),
+                  ),
+                  SizedBox(height: 20),
+
+                  // Public
+                  sheetButton(
+                    context: context,
+                    text: "Public",
+                    iconUrl: "assets/icons/images.svg",
+                    buttonColor: visibility == "Public"
+                        ? Colors.black
+                        : Colors.white,
+                    iconColor: visibility == "Public"
+                        ? Colors.white
+                        : Colors.black,
                     onTap: () {
-                      Navigator.pop(context);
+                      setModalState(() {
+                        visibility = "Public";
+                      });
                     },
-                    child: Icon(Icons.close),
+                  ),
+
+                  // Friends
+                  sheetButton(
+                    context: context,
+                    text: "Friends",
+                    iconUrl: "assets/icons/camera.svg",
+                    buttonColor: visibility == "Friends"
+                        ? Colors.black
+                        : Colors.white,
+                    iconColor: visibility == "Friends"
+                        ? Colors.white
+                        : Colors.black,
+                    onTap: () {
+                      setModalState(() {
+                        visibility = "Friends";
+                      });
+                    },
+                  ),
+
+                  // Only Me
+                  sheetButton(
+                    context: context,
+                    text: "Only Me",
+                    iconUrl: "assets/icons/camera.svg",
+                    buttonColor: visibility == "Only Me"
+                        ? Colors.black
+                        : Colors.white,
+                    iconColor: visibility == "Only Me"
+                        ? Colors.white
+                        : Colors.black,
+                    onTap: () {
+                      setModalState(() {
+                        visibility = "Only Me";
+                      });
+                    },
                   ),
                 ],
               ),
-              Text(
-                "Who Can See Your Post?",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 5),
-              Text(
-                textAlign: TextAlign.center,
-                "Choose who can view your post and control your audience",
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.normal,
-                  color: Colors.black45,
-                ),
-              ),
-              SizedBox(height: 20),
-              sheetButton(
-                context: context,
-                text: "Public",
-                iconUrl: "assets/icons/images.svg",
-              ),
-              sheetButton(
-                context: context,
-                text: "Friends",
-                iconUrl: "assets/icons/camera.svg",
-                buttonColor: Colors.white,
-                iconColor: Colors.black,
-              ),
-              sheetButton(
-                context: context,
-                text: "Only Me",
-                iconUrl: "assets/icons/camera.svg",
-                buttonColor: Colors.white,
-                iconColor: Colors.black,
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -447,6 +487,7 @@ Widget sheetButton({
   required String iconUrl,
   Color? buttonColor,
   Color? iconColor,
+  VoidCallback? onTap,
 }) {
   return Container(
     margin: EdgeInsets.only(bottom: 10),
@@ -457,9 +498,8 @@ Widget sheetButton({
       color: buttonColor ?? Color(0xff2b2626),
     ),
     child: InkWell(
-      onTap: () async {
-        //  Navigator.pop(context);
-      },
+      borderRadius: BorderRadius.circular(100),
+      onTap: onTap,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -469,7 +509,6 @@ Widget sheetButton({
             color: iconColor ?? Colors.white,
             fit: BoxFit.cover,
           ),
-
           SizedBox(width: 15),
           Text(
             text,

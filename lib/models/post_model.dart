@@ -10,7 +10,7 @@ class PostModel {
   final String postAddedTime;
   final String postImageUrl;
   final int postLikeCount;
-  final bool isPrivatePost;
+  final String postVisibility;
 
   PostModel({
     required this.id,
@@ -22,7 +22,7 @@ class PostModel {
     required this.postAddedTime,
     required this.postImageUrl,
     required this.postLikeCount,
-    required this.isPrivatePost,
+    required this.postVisibility,
   });
 
   factory PostModel.fromJson(Map<String, dynamic> json) {
@@ -41,7 +41,7 @@ class PostModel {
       postAddedTime: json['postAddedTime'] ?? '',
       postImageUrl: json['postImageUrl'] ?? '',
       postLikeCount: json['postLikeCount'] ?? 0,
-      isPrivatePost: json['isPrivatePost'] ?? false,
+      postVisibility: json['postVisibility'] ?? "Public",
     );
   }
 
@@ -59,7 +59,7 @@ class PostModel {
       'postAddedTime': postAddedTime,
       'postImageUrl': postImageUrl,
       'postLikeCount': postLikeCount,
-      'isPrivatePost': isPrivatePost,
+      'postVisibility': postVisibility,
     };
   }
 }
