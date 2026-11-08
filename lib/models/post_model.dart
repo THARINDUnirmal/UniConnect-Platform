@@ -11,6 +11,7 @@ class PostModel {
   final String postImageUrl;
   final int postLikeCount;
   final String postVisibility;
+  final String postpublicId;
 
   PostModel({
     required this.id,
@@ -23,6 +24,7 @@ class PostModel {
     required this.postImageUrl,
     required this.postLikeCount,
     required this.postVisibility,
+    required this.postpublicId,
   });
 
   // From JSON
@@ -46,6 +48,7 @@ class PostModel {
       postImageUrl: json['postImageUrl'] ?? '',
       postLikeCount: (json['postLikeCount'] as num?)?.toInt() ?? 0,
       postVisibility: json['postVisibility'] ?? 'Public',
+      postpublicId: json['postpublicId'] ?? 'PublicId',
     );
   }
 
@@ -65,6 +68,7 @@ class PostModel {
       'postImageUrl': postImageUrl,
       'postLikeCount': postLikeCount,
       'postVisibility': postVisibility,
+      'postpublicId': postpublicId,
     };
   }
 
@@ -92,6 +96,7 @@ class PostModel {
       postImageUrl: postImageUrl ?? this.postImageUrl,
       postLikeCount: postLikeCount ?? this.postLikeCount,
       postVisibility: postVisibility ?? this.postVisibility,
+      postpublicId: postpublicId ?? this.postAddUserId,
     );
   }
 }
