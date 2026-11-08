@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/services/cloudinary/cloudinary_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
@@ -20,7 +21,7 @@ class PostCreateScreen extends StatefulWidget {
 
 class _PostCreateScreenState extends State<PostCreateScreen> {
   bool isPost = true;
-  File? image;
+  XFile? image;
   bool isUploading = false;
   String visibility = "Public";
   TextEditingController _captionController = TextEditingController();
@@ -32,7 +33,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       if (picked == null) return;
 
       setState(() {
-        image = File(picked.path);
+        image = XFile(picked.path);
       });
     } catch (error) {
       print("Image picker error: $error");
@@ -360,7 +361,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                       child: Stack(
                         children: [
                           Image(
-                            image: FileImage(image!),
+                            image: FileImage(File(image!.path)),
                             width: 300,
                             fit: BoxFit.cover,
                           ),
@@ -473,6 +474,8 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
 
                   try {
                     final now = DateTime.now();
+                    Map<String, dynamic> imageUrl =
+                        await CloudinaryService.uploadImage(image!);
 
                     PostModel post = PostModel(
                       id: "1",
@@ -482,9 +485,10 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                       postAddUserPhotoUrl: currentUser.photoURL!,
                       postAddedDate: now,
                       postAddedTime: now.timeZoneName,
-                      postImageUrl: "Image",
+                      postImageUrl: imageUrl['imageUrl'],
                       postLikeCount: 0,
                       postVisibility: visibility,
+                      postpublicId: imageUrl['publicId'],
                     );
 
                     await PostFirebaseServices().savePost(post);
