@@ -105,4 +105,77 @@ class UserFirebaseServices {
   //     rethrow;
   //   }
   // }
+
+  // CHECK FRIEND STATUS REALTIME
+  Stream<bool> isFriendStream(String currentUserId, String friendUserId) {
+    return _firestore
+        .collection(_collection)
+        .doc(currentUserId)
+        .snapshots()
+        .map((snapshot) {
+          if (!snapshot.exists) return false;
+
+          final data = snapshot.data()!;
+          final List<dynamic> friends = data['userFriends'] ?? [];
+
+          return friends.any((friend) {
+            return friend is Map && friend['userId'] == friendUserId;
+          });
+        });
+  }
+
+  // ADD FRIEND
+  Future<bool> addFriend(String currentUserId, String friendUserId) async {
+    try {
+      if (currentUserId.isEmpty || friendUserId.isEmpty) {
+        throw Exception('User IDs cannot be empty');
+      }
+
+      if (currentUserId == friendUserId) {
+        return false;
+      }
+
+      final currentUserRef = _firestore
+          .collection(_collection)
+          .doc(currentUserId);
+
+      final friendUserRef = _firestore
+          .collection(_collection)
+          .doc(friendUserId);
+
+      return await _firestore.runTransaction<bool>((transaction) async {
+        final currentUserSnapshot = await transaction.get(currentUserRef);
+
+        final friendUserSnapshot = await transaction.get(friendUserRef);
+
+        if (!currentUserSnapshot.exists || !friendUserSnapshot.exists) {
+          throw Exception('User not found');
+        }
+
+        final currentUserData = currentUserSnapshot.data()!;
+        final friendUserData = friendUserSnapshot.data()!;
+
+        final List<dynamic> friends = currentUserData['userFriends'] ?? [];
+
+        // CHECK ALREADY FRIEND
+        final alreadyFriend = friends.any((friend) {
+          return friend is Map && friend['userId'] == friendUserId;
+        });
+
+        if (alreadyFriend) {
+          return false;
+        }
+
+        // ADD FRIEND TO CURRENT USER FRIEND LIST
+        transaction.update(currentUserRef, {
+          'userFriends': FieldValue.arrayUnion([friendUserData]),
+        });
+
+        return true;
+      });
+    } catch (e) {
+      print('Error adding friend: $e');
+      rethrow;
+    }
+  }
 }

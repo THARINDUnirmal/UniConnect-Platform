@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 
 class PostWidget extends StatefulWidget {
   final String postId;
+  final String postUserId;
   final String image;
   final String userName;
   final String postCaption;
@@ -14,6 +17,7 @@ class PostWidget extends StatefulWidget {
   const PostWidget({
     super.key,
     required this.postId,
+    required this.postUserId,
     required this.image,
     required this.userName,
     required this.postCaption,
@@ -27,8 +31,10 @@ class PostWidget extends StatefulWidget {
 
 class _PostWidgetState extends State<PostWidget> {
   final PostFirebaseServices _postService = PostFirebaseServices();
+  final UserFirebaseServices _userService = UserFirebaseServices();
 
   bool _isUpdatingLike = false;
+  bool _isAddingFriend = false;
 
   // CURRENT FIREBASE USER
   String? get currentUserId {
@@ -109,6 +115,108 @@ class _PostWidgetState extends State<PostWidget> {
     );
   }
 
+  // ADD FRIEND
+  Future<void> _addFriend() async {
+    final userId = currentUserId;
+
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please login to add friends")),
+      );
+      return;
+    }
+
+    if (_isAddingFriend) return;
+
+    setState(() {
+      _isAddingFriend = true;
+    });
+
+    try {
+      final result = await _userService.addFriend(userId, widget.postUserId);
+
+      if (!mounted) return;
+
+      if (result) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Added to friends successfully!")),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Unable to add friend. Please try again."),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAddingFriend = false;
+        });
+      }
+    }
+  }
+
+  // ADD FRIEND BUTTON WITH REALTIME STATUS
+  Widget _buildAddFriendButton() {
+    final userId = currentUserId;
+
+    // HIDE BUTTON FOR OWN POSTS
+    if (userId == null || userId == widget.postUserId) {
+      return const SizedBox.shrink();
+    }
+
+    return StreamBuilder<bool>(
+      stream: _userService.isFriendStream(userId, widget.postUserId),
+      builder: (context, snapshot) {
+        // WAIT FOR FIRESTORE DATA
+        if (!snapshot.hasData) {
+          return const SizedBox.shrink();
+        }
+
+        // ALREADY FRIEND - HIDE BUTTON
+        if (snapshot.data == true) {
+          return const SizedBox.shrink();
+        }
+
+        // NOT FRIEND - SHOW BUTTON
+        return InkWell(
+          onTap: _isAddingFriend ? null : _addFriend,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_isAddingFriend)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                const Icon(
+                  Icons.person_add_alt_1,
+                  size: 16,
+                  color: Colors.green,
+                ),
+
+              const SizedBox(width: 4),
+
+              Text(
+                _isAddingFriend ? "Adding..." : "Add Friend +",
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.green,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   // REPORT POST
   void reportPost() {
     ScaffoldMessenger.of(
@@ -169,17 +277,14 @@ class _PostWidgetState extends State<PostWidget> {
                           ),
                         ),
                       ),
+
                       const SizedBox(width: 13),
-                      const Text(
-                        "Follows +",
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.green,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+
+                      // ADD FRIEND BUTTON
+                      _buildAddFriendButton(),
                     ],
                   ),
+
                   const Text(
                     "User Name",
                     style: TextStyle(fontSize: 12, color: Colors.black45),

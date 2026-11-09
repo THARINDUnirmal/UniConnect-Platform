@@ -271,6 +271,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         ...posts.map((post) {
                           return PostWidget(
+                            postUserId: post.postAddUserId,
                             postId: post.id,
                             image: post.postImageUrl,
                             postCaption: post.postCaption,

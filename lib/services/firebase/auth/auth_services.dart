@@ -121,6 +121,7 @@ class AuthServices {
   //log out
   Future<void> logOut({required BuildContext context}) async {
     await auth.signOut();
+    await googleSignIn.disconnect();
     PopUpMessages().showSuccessSnackBar(context, "Log Out Successfull");
   }
 }
