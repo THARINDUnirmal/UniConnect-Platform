@@ -45,7 +45,6 @@ class PostFirebaseServices {
           .collection(_collection)
           .orderBy('postAddedDate', descending: true);
 
-      // Get next 20 posts
       if (lastDocument != null) {
         query = query.startAfterDocument(lastDocument);
       }
@@ -77,7 +76,6 @@ class PostFirebaseServices {
         .collection(_collection)
         .orderBy('postAddedDate', descending: true);
 
-    // Get next 20 posts
     if (lastDocument != null) {
       query = query.startAfterDocument(lastDocument);
     }
@@ -120,29 +118,100 @@ class PostFirebaseServices {
     }
   }
 
-  // UPDATE POST LIKE COUNT
-  Future<void> updatePostLikeCount(String postId, int increment) async {
+  // ==========================================
+  // LIKE SYSTEM
+  // ==========================================
+
+  // TOGGLE POST LIKE / UNLIKE
+  // Returns true = Liked, false = Unliked
+  Future<bool> togglePostLike(String postId, String userId) async {
     try {
-      await _firestore.collection(_collection).doc(postId).update({
-        'postLikeCount': FieldValue.increment(increment),
+      if (userId.isEmpty) {
+        throw Exception('User ID cannot be empty');
+      }
+
+      final postRef = _firestore.collection(_collection).doc(postId);
+      final likeRef = postRef.collection('likes').doc(userId);
+
+      return await _firestore.runTransaction<bool>((transaction) async {
+        final likeSnapshot = await transaction.get(likeRef);
+        final postSnapshot = await transaction.get(postRef);
+
+        if (!postSnapshot.exists) {
+          throw Exception('Post does not exist');
+        }
+
+        if (likeSnapshot.exists) {
+          // ALREADY LIKED - UNLIKE
+          transaction.delete(likeRef);
+
+          transaction.update(postRef, {
+            'postLikeCount': FieldValue.increment(-1),
+          });
+
+          return false;
+        } else {
+          // NOT LIKED - LIKE
+          transaction.set(likeRef, {
+            'userId': userId,
+            'likedAt': FieldValue.serverTimestamp(),
+          });
+
+          transaction.update(postRef, {
+            'postLikeCount': FieldValue.increment(1),
+          });
+
+          return true;
+        }
       });
     } catch (e) {
-      print('Error updating like count: $e');
+      print('Error toggling post like: $e');
       rethrow;
     }
   }
 
-  // LIKE POST
-  Future<void> likePost(String postId) async {
-    await updatePostLikeCount(postId, 1);
+  // CHECK WHETHER USER LIKED THE POST
+  Future<bool> isPostLiked(String postId, String userId) async {
+    try {
+      final likeDoc = await _firestore
+          .collection(_collection)
+          .doc(postId)
+          .collection('likes')
+          .doc(userId)
+          .get();
+
+      return likeDoc.exists;
+    } catch (e) {
+      print('Error checking post like: $e');
+      rethrow;
+    }
   }
 
-  // UNLIKE POST
-  Future<void> unlikePost(String postId) async {
-    await updatePostLikeCount(postId, -1);
+  // REALTIME LIKE STATUS
+  Stream<bool> isPostLikedStream(String postId, String userId) {
+    return _firestore
+        .collection(_collection)
+        .doc(postId)
+        .collection('likes')
+        .doc(userId)
+        .snapshots()
+        .map((snapshot) => snapshot.exists);
   }
 
+  // REALTIME LIKE COUNT
+  Stream<int> getPostLikeCountStream(String postId) {
+    return _firestore.collection(_collection).doc(postId).snapshots().map((
+      snapshot,
+    ) {
+      final data = snapshot.data();
+      return (data?['postLikeCount'] as num?)?.toInt() ?? 0;
+    });
+  }
+
+  // ==========================================
   // GET POSTS BY USER ID - PAGINATION
+  // ==========================================
+
   Future<PostPage> getPostsByUserId(
     String userId, {
     DocumentSnapshot<Map<String, dynamic>>? lastDocument,

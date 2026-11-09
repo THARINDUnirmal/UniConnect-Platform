@@ -259,7 +259,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     )
-                  // NO POSTS
                   else if (posts.isEmpty)
                     const Center(
                       child: Padding(
@@ -267,20 +266,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Text("No posts available"),
                       ),
                     )
-                  // FIREBASE POSTS
                   else
                     Column(
                       children: [
                         ...posts.map((post) {
                           return PostWidget(
+                            postId: post.id,
                             image: post.postImageUrl,
                             postCaption: post.postCaption,
                             postLike: post.postLikeCount,
                             userName: post.postAddUserName,
+                            userImageUrl: post.postAddUserPhotoUrl,
                           );
                         }),
 
-                        // NEXT PAGE LOADING
                         if (isLoadingMore)
                           const Padding(
                             padding: EdgeInsets.all(20),
