@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 
 class PostWidget extends StatefulWidget {
+  final String postId;
   final String image;
   final String userName;
   final String postCaption;
+  final String userImageUrl;
   final int postLike;
 
-  const new({
+  const PostWidget({
     super.key,
+    required this.postId,
     required this.image,
     required this.userName,
     required this.postCaption,
     required this.postLike,
+    required this.userImageUrl,
   });
 
   @override
@@ -20,12 +26,102 @@ class PostWidget extends StatefulWidget {
 }
 
 class _PostWidgetState extends State<PostWidget> {
+  final PostFirebaseServices _postService = PostFirebaseServices();
+
+  bool _isUpdatingLike = false;
+
+  // CURRENT FIREBASE USER
+  String? get currentUserId {
+    return FirebaseAuth.instance.currentUser?.uid;
+  }
+
+  // TOGGLE LIKE
+  Future<void> _toggleLike() async {
+    final userId = currentUserId;
+
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please login to like posts")),
+      );
+      return;
+    }
+
+    if (_isUpdatingLike) return;
+
+    setState(() {
+      _isUpdatingLike = true;
+    });
+
+    try {
+      await _postService.togglePostLike(widget.postId, userId);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Unable to update like. Please try again."),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingLike = false;
+        });
+      }
+    }
+  }
+
+  // LIKE BUTTON WITH REALTIME STATUS AND COUNT
+  Widget _buildLikeButton() {
+    final userId = currentUserId;
+
+    return StreamBuilder<bool>(
+      stream: userId == null
+          ? null
+          : _postService.isPostLikedStream(widget.postId, userId),
+      initialData: false,
+      builder: (context, likeSnapshot) {
+        final isLiked = likeSnapshot.data ?? false;
+
+        return StreamBuilder<int>(
+          stream: _postService.getPostLikeCountStream(widget.postId),
+          initialData: widget.postLike,
+          builder: (context, countSnapshot) {
+            final likeCount = countSnapshot.data ?? widget.postLike;
+
+            return GestureDetector(
+              onTap: _isUpdatingLike ? null : _toggleLike,
+              child: Row(
+                children: [
+                  Icon(
+                    isLiked ? Icons.favorite : Icons.favorite_border,
+                    size: 20,
+                    color: isLiked ? Colors.red : Colors.black,
+                  ),
+                  const SizedBox(width: 5),
+                  Text("$likeCount"),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // REPORT POST
+  void reportPost() {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text("Post reported successfully")));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 10),
       width: double.infinity,
-      padding: EdgeInsets.all(10),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
@@ -36,26 +132,45 @@ class _PostWidgetState extends State<PostWidget> {
           Row(
             children: [
               CircleAvatar(
-                radius: 27,
-                backgroundImage: NetworkImage(
-                  "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTh8fHN0dWRlbnR8ZW58MHx8MHx8fDA%3D",
+                radius: 26,
+                backgroundColor: Colors.grey.shade200,
+                child: ClipOval(
+                  child: Image.network(
+                    widget.userImageUrl,
+                    width: 52,
+                    height: 52,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Icon(
+                        Icons.person,
+                        size: 30,
+                        color: Colors.grey.shade500,
+                      );
+                    },
+                  ),
                 ),
               ),
-              SizedBox(width: 15),
+
+              const SizedBox(width: 15),
+
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        widget.userName,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                      SizedBox(
+                        width: MediaQuery.of(context).size.width * 0.3,
+                        child: Text(
+                          widget.userName,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                      SizedBox(width: 13),
-                      Text(
+                      const SizedBox(width: 13),
+                      const Text(
                         "Follows +",
                         style: TextStyle(
                           fontSize: 14,
@@ -65,55 +180,103 @@ class _PostWidgetState extends State<PostWidget> {
                       ),
                     ],
                   ),
-                  Text(
+                  const Text(
                     "User Name",
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.normal,
-                      color: Colors.black45,
+                    style: TextStyle(fontSize: 12, color: Colors.black45),
+                  ),
+                ],
+              ),
+
+              const Spacer(),
+
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert),
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                onSelected: (value) {
+                  if (value == 'report') {
+                    reportPost();
+                  }
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'report',
+                    child: Row(
+                      children: [
+                        Icon(Icons.flag_outlined, color: Colors.red, size: 20),
+                        SizedBox(width: 10),
+                        Text("Report Post"),
+                      ],
                     ),
                   ),
                 ],
               ),
-              Spacer(),
-              Icon(Icons.more_vert),
             ],
           ),
-          SizedBox(height: 20),
+
+          const SizedBox(height: 20),
+
           Text(
-            maxLines: 2,
             widget.postCaption,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.normal),
+            maxLines: 2,
+            style: const TextStyle(fontSize: 16),
           ),
-          SizedBox(height: 20),
+
+          const SizedBox(height: 20),
+
           ClipRRect(
-            borderRadius: BorderRadiusGeometry.circular(15),
-            child: Image.network(widget.image),
+            borderRadius: BorderRadius.circular(15),
+            child: Image.network(
+              widget.image,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+
+                return Container(
+                  height: 250,
+                  width: double.infinity,
+                  color: Colors.grey.shade100,
+                  child: const Center(child: CircularProgressIndicator()),
+                );
+              },
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  height: 250,
+                  width: double.infinity,
+                  color: Colors.grey.shade200,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.broken_image_outlined,
+                        size: 45,
+                        color: Colors.grey.shade500,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        "Image unavailable",
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
-          SizedBox(height: 20),
+
+          const SizedBox(height: 20),
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
-                onTap: () {
-                  // if (selected == true) {
-                  //   setState(() {
-                  //     selected = false;
-                  //   });
-                  // } else {
-                  //   setState(() {
-                  //     selected = true;
-                  //   });
-                  // }
-                },
-                child: Row(
-                  children: [
-                    Icon(Icons.favorite, size: 20, color: Colors.red),
-                    SizedBox(width: 5),
-                    Text("${widget.postLike}"),
-                  ],
-                ),
-              ),
+              _buildLikeButton(),
+
               InkWell(
                 onTap: () {
                   bottomSheet(context);
@@ -124,8 +287,8 @@ class _PostWidgetState extends State<PostWidget> {
                       "assets/icons/message-circle.svg",
                       width: 20,
                     ),
-                    SizedBox(width: 10),
-                    Text(
+                    const SizedBox(width: 10),
+                    const Text(
                       "Comment",
                       style: TextStyle(
                         fontSize: 14,
@@ -135,7 +298,8 @@ class _PostWidgetState extends State<PostWidget> {
                   ],
                 ),
               ),
-              Row(
+
+              const Row(
                 children: [
                   Icon(Icons.share, size: 20),
                   SizedBox(width: 10),
@@ -145,16 +309,19 @@ class _PostWidgetState extends State<PostWidget> {
                   ),
                 ],
               ),
-              Icon(Icons.bookmark_add_outlined),
+
+              const Icon(Icons.bookmark_add_outlined),
             ],
           ),
-          SizedBox(height: 10),
+
+          const SizedBox(height: 10),
         ],
       ),
     );
   }
 }
 
+// COMMENTS BOTTOM SHEET
 void bottomSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
@@ -162,13 +329,13 @@ void bottomSheet(BuildContext context) {
       return Container(
         width: double.infinity,
         height: 500,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(15),
             topRight: Radius.circular(15),
           ),
         ),
-        child: Column(
+        child: const Column(
           children: [
             SizedBox(height: 20),
             Text(

@@ -91,15 +91,20 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                         SizedBox(height: 20),
                         InkWell(
                           onTap: () async {
-                            setState(() {
-                              anonymousLoading = true;
-                            });
-                            await AuthServices().anonymousUserCreate(
-                              context: context,
-                            );
-                            setState(() {
-                              anonymousLoading = true;
-                            });
+                            try {
+                              setState(() {
+                                anonymousLoading = true;
+                              });
+                              await AuthServices().anonymousUserCreate(
+                                context: context,
+                              );
+                            } catch (error) {
+                              print(error);
+                            } finally {
+                              setState(() {
+                                anonymousLoading = true;
+                              });
+                            }
                           },
                           child: buttonWidget(
                             isLoading: anonymousLoading,
@@ -112,44 +117,48 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
 
                         InkWell(
                           onTap: () async {
-                            setState(() {
-                              googleLoading = true;
-                            });
-                            await AuthServices().googleSignInMethord(context);
-                            User user = AuthServices().curruntUserData;
-                            UserModel userD = UserModel(
-                              userId: user.uid,
-                              name: user.displayName ?? "No Name",
-                              university: "",
-                              photoUrl: user.photoURL!,
-                              bio: "",
-                              followersCount: 0,
-                              postCount: 0,
-                              followingCount: 0,
-                              savedPost: [],
-                              userPost: [],
-                              backgroundImageUrl: "",
-                              userEmail: user.email ?? "No Email",
-                              savedJobs: [],
-                              userFriends: [],
-                              isUserVerified: true,
-                              accountCreateDate: DateTime.now(),
-                            );
-                            await saveUserData(userData: userD);
-
-                            //navigate
-                            if (context.mounted) {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => AuthWrapper(),
-                                ),
+                            try {
+                              setState(() {
+                                googleLoading = true;
+                              });
+                              await AuthServices().googleSignInMethord(context);
+                              User user = AuthServices().curruntUserData;
+                              UserModel userD = UserModel(
+                                userId: user.uid,
+                                name: user.displayName ?? "No Name",
+                                university: "",
+                                photoUrl: user.photoURL!,
+                                bio: "",
+                                followersCount: 0,
+                                postCount: 0,
+                                followingCount: 0,
+                                savedPost: [],
+                                userPost: [],
+                                backgroundImageUrl: "",
+                                userEmail: user.email ?? "No Email",
+                                savedJobs: [],
+                                userFriends: [],
+                                isUserVerified: true,
+                                accountCreateDate: DateTime.now(),
                               );
-                            }
+                              await saveUserData(userData: userD);
 
-                            setState(() {
-                              googleLoading = false;
-                            });
+                              //navigate
+                              if (context.mounted) {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => AuthWrapper(),
+                                  ),
+                                );
+                              }
+                            } catch (error) {
+                              print(error);
+                            } finally {
+                              setState(() {
+                                googleLoading = false;
+                              });
+                            }
                           },
                           child: buttonWidget(
                             isLoading: googleLoading,
