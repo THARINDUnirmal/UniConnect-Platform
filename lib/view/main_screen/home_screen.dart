@@ -4,8 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/models/post_page.dart';
 
-import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/view/chat_screen/chat_screen.dart';
 
 import 'package:uniconnect_platform/view/single_screens/animated_button.dart';
 import 'package:uniconnect_platform/view/single_screens/notifications_screen.dart';
@@ -223,8 +223,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 20),
 
                             InkWell(
-                              onTap: () async {
-                                await AuthServices().logOut(context: context);
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => ChatScreen(),
+                                  ),
+                                );
                               },
                               child: AnimatedButton(),
                             ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
+import 'package:uniconnect_platform/view/settings/settings_screen.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
 
@@ -108,6 +109,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ? "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTh8fHN0dWRlbnR8ZW58MHx8MHx8fDA%3D"
                             : userData.photoUrl,
                       ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 50,
+                  right: 10,
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => SettingsScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 70,
+                      height: 45,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        boxShadow: [
+                          BoxShadow(blurRadius: 10, color: Colors.black),
+                        ],
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Center(child: Icon(Icons.settings)),
                     ),
                   ),
                 ),

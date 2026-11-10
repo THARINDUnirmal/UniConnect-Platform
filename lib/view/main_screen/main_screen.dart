@@ -22,7 +22,7 @@ class _MainScreenState extends State<MainScreen> {
     AiScreen(),
     ProfileScreen(),
   ];
-  int selectedIndex = 0;
+  int selectedIndex = 4;
   @override
   Widget build(BuildContext context) {
     return Scaffold(

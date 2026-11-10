@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:uniconnect_platform/firebase_options.dart';
 import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
-import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +24,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       debugShowCheckedModeBanner: false,
-      home: MainScreen(),
+      home: AuthWrapper(),
     );
   }
 }
