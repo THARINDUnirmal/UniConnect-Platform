@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
+import 'package:uniconnect_platform/widgets/comment_widget.dart';
 
 class PostWidget extends StatefulWidget {
   final String postId;
@@ -384,7 +386,7 @@ class _PostWidgetState extends State<PostWidget> {
 
               InkWell(
                 onTap: () {
-                  bottomSheet(context);
+                  bottomSheet(context, widget.postId);
                 },
                 child: Row(
                   children: [
@@ -427,28 +429,16 @@ class _PostWidgetState extends State<PostWidget> {
 }
 
 // COMMENTS BOTTOM SHEET
-void bottomSheet(BuildContext context) {
+void bottomSheet(BuildContext context, String postId) {
+  User userData = AuthServices().curruntUserData;
   showModalBottomSheet(
     context: context,
     builder: (context) {
-      return Container(
-        width: double.infinity,
-        height: 500,
-        decoration: const BoxDecoration(
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(15),
-            topRight: Radius.circular(15),
-          ),
-        ),
-        child: const Column(
-          children: [
-            SizedBox(height: 20),
-            Text(
-              "Comments",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
+      return CommentWidget(
+        currentUserId: userData.uid,
+        currentUserName: userData.displayName ?? "user",
+        currentUserPhotoUrl: userData.photoURL!,
+        postId: postId,
       );
     },
   );
