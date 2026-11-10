@@ -118,9 +118,7 @@ class PostFirebaseServices {
     }
   }
 
-  // ==========================================
   // LIKE SYSTEM
-  // ==========================================
 
   // TOGGLE POST LIKE / UNLIKE
   // Returns true = Liked, false = Unliked
@@ -208,9 +206,7 @@ class PostFirebaseServices {
     });
   }
 
-  // ==========================================
   // GET POSTS BY USER ID - PAGINATION
-  // ==========================================
 
   Future<PostPage> getPostsByUserId(
     String userId, {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -148,7 +149,9 @@ class SettingsScreen extends StatelessWidget {
                     width: double.infinity,
                     height: 48,
                     child: OutlinedButton.icon(
-                      onPressed: () => _showLogoutDialog(context),
+                      onPressed: () async {
+                        await AuthServices().logOut(context: context);
+                      },
                       icon: const Icon(Icons.logout, size: 19),
                       label: const Text(
                         'Log Out',
