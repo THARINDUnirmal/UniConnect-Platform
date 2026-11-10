@@ -1,14 +1,17 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
+import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/view/settings/settings_screen.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const new({super.key});
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -16,6 +19,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   int selectedTab = 0;
+
   User currentUser = AuthServices().curruntUserData;
 
   UserModel userData = UserModel(
@@ -37,37 +41,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
     accountCreateDate: DateTime.now(),
   );
 
-  //get User data
+  // USER POSTS PAGINATION
+  final ScrollController _scrollController = ScrollController();
+
+  List<PostModel> posts = [];
+
+  DocumentSnapshot<Map<String, dynamic>>? lastDocument;
+
+  bool isLoading = false;
+  bool hasMore = true;
+
+  List<String> tabTitles = ["Posts", "Reels", "Media", "saved"];
+
+  // GET USER DATA
   Future<void> userDataGet() async {
     final currentUser = FirebaseAuth.instance.currentUser;
 
     if (currentUser == null) return;
-    UserModel? userD = await UserFirebaseServices().getUser(currentUser.uid);
-    setState(() {
-      userData = userD!;
-    });
+
+    try {
+      UserModel? userD = await UserFirebaseServices().getUser(currentUser.uid);
+
+      if (!mounted || userD == null) return;
+
+      setState(() {
+        userData = userD;
+      });
+    } catch (e) {
+      print("Error getting user data: $e");
+    }
   }
 
-  List<String> tabTitles = ["Posts", "Reels", "Media", "saved"];
+  // GET USER POSTS - PAGINATION
+  Future<void> loadPosts() async {
+    if (isLoading || !hasMore) return;
 
-  List<String> postImages = [
-    "https://images.unsplash.com/photo-1623631484725-fef26b75b402?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTR8fGNhbXB1c3xlbnwwfHwwfHx8MA%3D%3D",
-    "https://images.unsplash.com/photo-1606761568499-6d2451b23c66?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y2FtcHVzfGVufDB8fDB8fHww",
-    "https://images.unsplash.com/photo-1576495199011-eb94736d05d6?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8Y2FtcHVzfGVufDB8fDB8fHww",
-    "https://images.unsplash.com/photo-1577985043696-8bd54d9f093f?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGNhbXB1c3xlbnwwfHwwfHx8MA%3D%3D",
-    "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0",
-    "https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0",
-  ];
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final result = await PostFirebaseServices().getPostsByUserId(
+        currentUser.uid,
+        lastDocument: lastDocument,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        posts.addAll(result.posts);
+
+        lastDocument = result.lastDocument;
+
+        hasMore = result.hasMore;
+      });
+    } catch (e) {
+      print("Error loading profile posts: $e");
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  // SCROLL LISTENER - LOAD NEXT PAGE
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      loadPosts();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+
     userDataGet();
+
+    // LOAD FIRST 20 POSTS
+    loadPosts();
+
+    // LISTEN TO SCROLL
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SingleChildScrollView(
+        controller: _scrollController,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -90,6 +163,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
+
                 Positioned(
                   bottom: -40,
                   left: 15,
@@ -112,6 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
+
                 Positioned(
                   top: 50,
                   right: 10,
@@ -140,8 +215,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
+
             SizedBox(height: 50),
-            // User information
+
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 15),
               child: Column(
@@ -155,16 +231,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
                   SizedBox(height: 5),
+
                   Text(
                     "Passionate about coding",
                     style: TextStyle(fontSize: 14, color: Colors.black54),
                   ),
+
                   Text(
                     "Eat 🍔 Sleep 😴 Coding 👨‍💻 repeat 📧",
                     style: TextStyle(fontSize: 14, color: Colors.black54),
                   ),
+
                   SizedBox(height: 10),
+
                   Row(
                     children: [
                       Icon(
@@ -179,7 +260,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
+
                   SizedBox(height: 5),
+
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -210,8 +293,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
+
                   SizedBox(height: 25),
-                  // Stats row
+
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
@@ -235,8 +319,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
+
                   SizedBox(height: 20),
-                  // Edit Profile button
+
                   SizedBox(
                     width: double.infinity,
                     height: 48,
@@ -268,8 +353,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
+
                   SizedBox(height: 25),
-                  // Content tabs
+
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: List.generate(tabTitles.length, (index) {
@@ -307,13 +393,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+
             Divider(height: 1, color: Colors.grey.shade300),
-            SizedBox(height: 5),
-            // Tab content
+
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: _buildTabContent(),
             ),
+
             SizedBox(height: 20),
           ],
         ),
@@ -321,25 +408,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // BUILD TAB CONTENT
   Widget _buildTabContent() {
     if (selectedTab == 0) {
+      // FIRST LOADING
+      if (posts.isEmpty && isLoading) {
+        return const Padding(
+          padding: EdgeInsets.all(30),
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+
+      // NO POSTS
+      if (posts.isEmpty) {
+        return SizedBox(
+          height: 200,
+          child: Center(
+            child: Text(
+              "No posts yet",
+              style: TextStyle(fontSize: 16, color: Colors.black38),
+            ),
+          ),
+        );
+      }
+
       return GridView.builder(
         shrinkWrap: true,
         physics: NeverScrollableScrollPhysics(),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
           crossAxisSpacing: 5,
-          mainAxisSpacing: 5,
+          mainAxisSpacing: 3,
         ),
-        itemCount: postImages.length,
+        itemCount: posts.length + (isLoading ? 1 : 0),
         itemBuilder: (context, index) {
+          // LOADING INDICATOR AT GRID BOTTOM
+          if (index == posts.length) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final post = posts[index];
+
           return ClipRRect(
-            borderRadius: BorderRadiusGeometry.circular(8),
-            child: Image.network(postImages[index], fit: BoxFit.cover),
+            borderRadius: BorderRadius.circular(8),
+            child: post.postImageUrl.isNotEmpty
+                ? Image.network(
+                    post.postImageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: Colors.grey.shade200,
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          color: Colors.grey,
+                        ),
+                      );
+                    },
+                  )
+                : Container(
+                    color: Colors.grey.shade200,
+                    child: Icon(
+                      Icons.image_not_supported_outlined,
+                      color: Colors.grey,
+                    ),
+                  ),
           );
         },
       );
     }
+
     return SizedBox(
       height: 200,
       child: Center(
@@ -352,6 +489,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+// PROFILE STAT ITEM
 Widget profileStatItem(String count, String label) {
   return Column(
     children: [
