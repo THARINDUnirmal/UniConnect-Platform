@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
@@ -188,7 +189,7 @@ class SettingsScreen extends StatelessWidget {
                     height: 48,
                     child: OutlinedButton.icon(
                       onPressed: () async {
-                        await AuthServices().logOut(context: context);
+                        logoutFunction(context: context);
                       },
                       icon: const Icon(Icons.logout, size: 19),
                       label: const Text(
@@ -309,4 +310,90 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> logoutFunction({required BuildContext context}) async {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (_) => Container(
+      height: 370,
+      padding: const EdgeInsets.all(20),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 80,
+            height: 5,
+            decoration: BoxDecoration(
+              color: Colors.redAccent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Lottie.asset(
+            "assets/lotties/Alert 1.json",
+            width: 100,
+            repeat: false,
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            "Logout",
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            "Are you sure you want to logout?",
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: Colors.grey),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              InkWell(
+                onTap: () async {
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                  }
+                  await AuthServices().logOut(context: context);
+                },
+                child: logoutButton("Yes", Colors.red, true),
+              ),
+              InkWell(
+                onTap: () {
+                  Navigator.pop(context);
+                },
+                child: logoutButton("No", Colors.white, false),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget logoutButton(String text, Color color, bool isYes) {
+  return Container(
+    width: 120,
+    height: 50,
+    decoration: BoxDecoration(
+      color: isYes ? color : Colors.white,
+      border: Border.all(color: Colors.red, width: isYes ? 0 : 2),
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: Center(
+      child: Text(
+        text,
+        style: TextStyle(
+          color: isYes ? Colors.white : Colors.red,
+          fontSize: 16,
+        ),
+      ),
+    ),
+  );
 }

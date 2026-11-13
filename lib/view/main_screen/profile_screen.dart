@@ -238,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    userData.name,
+                    currentUser.isAnonymous ? "Anonymous User" : userData.name,
                     style: TextStyle(
                       fontSize: 20,
                       color: Colors.black,

@@ -48,7 +48,9 @@ class _PostWidgetState extends State<PostWidget> {
   Future<void> _toggleLike() async {
     final userId = currentUserId;
 
-    if (userId == null) {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (userId == null || currentUser!.isAnonymous) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please login to like posts")),
       );
@@ -82,6 +84,8 @@ class _PostWidgetState extends State<PostWidget> {
 
   // LIKE BUTTON WITH REALTIME STATUS AND COUNT
   Widget _buildLikeButton() {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
     final userId = currentUserId;
 
     return StreamBuilder<bool>(
