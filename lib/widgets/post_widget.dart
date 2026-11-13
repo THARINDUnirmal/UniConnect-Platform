@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
@@ -429,14 +430,18 @@ class _PostWidgetState extends State<PostWidget> {
 }
 
 // COMMENTS BOTTOM SHEET
-void bottomSheet(BuildContext context, String postId) {
+void bottomSheet(BuildContext context, String postId) async {
   User userData = AuthServices().curruntUserData;
+
+  UserModel? realUser = await UserFirebaseServices().getUser(
+    userId: userData.uid,
+  );
   showModalBottomSheet(
     context: context,
     builder: (context) {
       return CommentWidget(
         currentUserId: userData.uid,
-        currentUserName: userData.displayName ?? "user",
+        currentUserName: realUser!.name,
         currentUserPhotoUrl: userData.photoURL!,
         postId: postId,
       );

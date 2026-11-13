@@ -16,7 +16,7 @@ class UserFirebaseServices {
   }
 
   // get user
-  Future<UserModel?> getUser(String userId) async {
+  Future<UserModel?> getUser({required String userId}) async {
     final doc = await _firestore.collection(_collection).doc(userId).get();
 
     if (doc.exists && doc.data() != null) {
@@ -171,11 +171,25 @@ class UserFirebaseServices {
           'userFriends': FieldValue.arrayUnion([friendUserData]),
         });
 
+        UserModel? userData = await getUser(userId: currentUserId);
+
         return true;
       });
     } catch (e) {
       print('Error adding friend: $e');
       rethrow;
+    }
+  }
+
+  Future<int> getFriendCount({required String currentUserId}) async {
+    try {
+      UserModel? userData = await getUser(userId: currentUserId);
+
+      int friendCount = userData!.userFriends.length.toInt();
+      return friendCount;
+    } catch (error) {
+      print("error friend count get $error");
+      return 0;
     }
   }
 }

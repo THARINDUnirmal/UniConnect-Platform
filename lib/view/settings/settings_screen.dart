@@ -1,11 +1,16 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  final UserModel userData;
+  SettingsScreen({super.key, required this.userData});
 
   static const Color primaryColor = Color(0xFF2563EB);
   static const Color backgroundColor = Color(0xFFF8FAFC);
+
+  final currentUser = FirebaseAuth.instance.currentUser;
 
   @override
   Widget build(BuildContext context) {
@@ -17,12 +22,11 @@ class SettingsScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(
               children: [
-                // Header
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
                   color: Colors.white,
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -47,31 +51,65 @@ class SettingsScreen extends StatelessWidget {
                           CircleAvatar(
                             radius: 30,
                             backgroundColor: Color(0xFFDBEAFE),
-                            child: Icon(
-                              Icons.person,
-                              size: 36,
-                              color: primaryColor,
-                            ),
+                            child: currentUser!.isAnonymous
+                                ? ClipRRect(
+                                    borderRadius: BorderRadiusGeometry.circular(
+                                      30,
+                                    ),
+                                    child: Image(
+                                      image: NetworkImage(
+                                        "https://th.bing.com/th/id/OIP.vmoycMUOmbcs0Vw-1iIdVAHaHa?w=176&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
+                                      ),
+                                    ),
+                                  )
+                                : userData.photoUrl.isEmpty
+                                ? Icon(
+                                    Icons.person,
+                                    size: 36,
+                                    color: primaryColor,
+                                  )
+                                : ClipRRect(
+                                    borderRadius: BorderRadiusGeometry.circular(
+                                      30,
+                                    ),
+                                    child: Image(
+                                      image: NetworkImage(userData.photoUrl),
+                                    ),
+                                  ),
                           ),
                           SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'Ridmi Imesha',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF111827),
+                                SizedBox(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.55,
+                                  child: Text(
+                                    overflow: TextOverflow.ellipsis,
+                                    currentUser!.isAnonymous
+                                        ? "Anonymous User"
+                                        : userData.name,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF111827),
+                                    ),
                                   ),
                                 ),
                                 SizedBox(height: 4),
-                                Text(
-                                  '@ridmi_imesha',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFF6B7280),
+                                SizedBox(
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.55,
+                                  child: Text(
+                                    overflow: TextOverflow.ellipsis,
+                                    currentUser!.isAnonymous
+                                        ? "Anonymous"
+                                        : userData.userEmail,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF6B7280),
+                                    ),
                                   ),
                                 ),
                               ],

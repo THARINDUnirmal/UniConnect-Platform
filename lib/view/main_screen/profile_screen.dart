@@ -20,6 +20,17 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   int selectedTab = 0;
 
+  int friendCount = 0;
+  Future<void> friendCountFunction() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    int c = await UserFirebaseServices().getFriendCount(
+      currentUserId: currentUser!.uid,
+    );
+    setState(() {
+      friendCount = c;
+    });
+  }
+
   User currentUser = AuthServices().curruntUserData;
 
   UserModel userData = UserModel(
@@ -32,7 +43,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     postCount: 0,
     followingCount: 0,
     savedPost: [],
-    userPost: [],
     backgroundImageUrl: "",
     userEmail: "",
     savedJobs: [],
@@ -60,7 +70,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (currentUser == null) return;
 
     try {
-      UserModel? userD = await UserFirebaseServices().getUser(currentUser.uid);
+      UserModel? userD = await UserFirebaseServices().getUser(
+        userId: currentUser.uid,
+      );
 
       if (!mounted || userD == null) return;
 
@@ -120,6 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
 
     userDataGet();
+    friendCountFunction();
 
     // LOAD FIRST 20 POSTS
     loadPosts();
@@ -195,7 +208,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => SettingsScreen(),
+                          builder: (context) =>
+                              SettingsScreen(userData: userData),
                         ),
                       );
                     },
@@ -306,9 +320,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         "Posts",
                       ),
                       profileStatItem(
-                        currentUser.isAnonymous
-                            ? "0"
-                            : userData.followersCount.toString(),
+                        currentUser.isAnonymous ? "0" : friendCount.toString(),
                         "Followers",
                       ),
                       profileStatItem(
