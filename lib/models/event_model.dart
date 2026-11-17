@@ -1,54 +1,62 @@
-import 'package:uniconnect_platform/models/user_model.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class EventModel {
-  final String id;
-  final String eventName;
+  final String eventId;
+  final String eventTitle;
   final String eventDescription;
-  final UserModel eventAddUserData;
-  final DateTime eventAddedDate;
-  final String eventAddedTime;
   final String eventImageUrl;
-  final int eventSavedCount;
+  final String eventVenue;
+  final DateTime eventDate;
+  final DateTime eventStartTime;
+  final DateTime eventEndTime;
+  final String eventOrganizer;
+  final List<String> eventSpecialGuest;
+  final DateTime eventCreatedAt;
 
   EventModel({
-    required this.id,
-    required this.eventName,
+    required this.eventId,
+    required this.eventTitle,
     required this.eventDescription,
-    required this.eventAddUserData,
-    required this.eventAddedDate,
-    required this.eventAddedTime,
+    required this.eventOrganizer,
+    required this.eventVenue,
+    required this.eventDate,
+    required this.eventStartTime,
+    required this.eventEndTime,
+    this.eventSpecialGuest = const [],
+    required this.eventCreatedAt,
     required this.eventImageUrl,
-    required this.eventSavedCount,
   });
 
-  factory EventModel.fromJson(Map<String, dynamic> json) {
-    return EventModel(
-      id: json['id'] ?? '',
-      eventName: json['eventName'] ?? '',
-      eventDescription: json['eventDescription'] ?? '',
-
-      eventAddUserData: UserModel.fromJson(json['eventAddUserData'] ?? {}),
-
-      eventAddedDate: json['eventAddedDate'] != null
-          ? DateTime.parse(json['eventAddedDate'])
-          : DateTime.now(),
-
-      eventAddedTime: json['eventAddedTime'] ?? '',
-      eventImageUrl: json['eventImageUrl'] ?? '',
-      eventSavedCount: json['eventSavedCount'] ?? 0,
-    );
+  //event model into firebase
+  Map<String, dynamic> toMap() {
+    return {
+      'title': eventTitle,
+      'description': eventDescription,
+      'organizer': eventOrganizer,
+      'venue': eventVenue,
+      'date': eventDate,
+      'startTime': Timestamp.fromDate(eventStartTime),
+      'endTime': Timestamp.fromDate(eventEndTime),
+      'specialGuest': eventSpecialGuest,
+      'createdAt': Timestamp.fromDate(eventCreatedAt),
+      'imageUrl': eventImageUrl,
+    };
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'eventName': eventName,
-      'eventDescription': eventDescription,
-      'eventAddUserData': eventAddUserData.toJson(),
-      'eventAddedDate': eventAddedDate.toIso8601String(),
-      'eventAddedTime': eventAddedTime,
-      'eventImageUrl': eventImageUrl,
-      'eventSavedCount': eventSavedCount,
-    };
+  //event model get from firebase
+  factory EventModel.fromMap(Map<String, dynamic> map, String documentId) {
+    return EventModel(
+      eventId: documentId,
+      eventTitle: map['ttitle'] ?? '',
+      eventDescription: map['description'] ?? '',
+      eventOrganizer: map['organizer'] ?? '',
+      eventVenue: map['venue'] ?? '',
+      eventDate: map['date'] ?? '',
+      eventStartTime: (map['startTime'] as Timestamp).toDate(),
+      eventEndTime: (map['endTime'] as Timestamp).toDate(),
+      eventCreatedAt: (map['createdAt'] as Timestamp).toDate(),
+      eventImageUrl: map['imageUrl'] ?? '',
+      eventSpecialGuest: List<String>.from(map['spesialGuest'] ?? []),
+    );
   }
 }

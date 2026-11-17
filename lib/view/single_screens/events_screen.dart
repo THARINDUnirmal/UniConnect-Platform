@@ -1,22 +1,7 @@
+import 'package:uniconnect_platform/view/single_screens/add_event_dialog.dart';
 import 'package:flutter/material.dart';
-
-import '../../utils/app_colors.dart';
-
-class Event {
-  final String id;
-  final String title;
-  final String faculty;
-  final String location;
-  final String description;
-
-  Event({
-    required this.id,
-    required this.title,
-    required this.faculty,
-    required this.location,
-    required this.description,
-  });
-}
+import 'package:uniconnect_platform/services/firebase/firestore/event_firebase_services.dart';
+import 'package:uniconnect_platform/models/event_model.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -26,631 +11,282 @@ class EventsScreen extends StatefulWidget {
 }
 
 class _EventsScreenState extends State<EventsScreen> {
-  final TextEditingController searchController = TextEditingController();
+  final EventService _eventService = EventService();
+  final Color darkGreen = const Color(0xff176B50);
+  DateTime? _filterDate;
 
-  String selectedFilter = 'All';
+  Future<void> _selectFilterDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _filterDate ?? DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2035),
+    );
 
-  // Sample events
-  final List<Event> events = [
-    Event(
-      id: '1',
-      title: 'Naada',
-      faculty: 'Computing',
-      location: 'Auditorium',
-      description: 'Enjoy the calm vibe ',
-    ),
-    Event(
-      id: '2',
-      title: 'Naada',
-      faculty: 'Computing',
-      location: 'Auditorium',
-      description: 'Enjoy the calm vibe ',
-    ),
-    Event(
-      id: '3',
-      title: 'Naada',
-      faculty: 'Computing',
-      location: 'Auditorium',
-      description: 'Enjoy the calm vibe ',
-    ),
-  ];
-
-  List<Event> get filteredevents {
-    final query = searchController.text.toLowerCase().trim();
-
-    return events.where((event) {
-      final matchesSearch =
-          event.title.toLowerCase().contains(query) ||
-          event.faculty.toLowerCase().contains(query) ||
-          event.location.toLowerCase().contains(query);
-
-      final matchesFilter = selectedFilter == 'All';
-
-      return matchesSearch && matchesFilter;
-    }).toList();
+    if (selected != null) {
+      setState(() {
+        _filterDate = selected;
+      });
+    }
   }
 
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
+  void _openAddEventDialog() {
+    showDialog(context: context, builder: (context) => const AddEventDialog());
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  String _formatTime(DateTime time) {
+    return TimeOfDay.fromDateTime(time).format(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleevents = filteredevents;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F8F5),
+      backgroundColor: const Color(0xff5fdfa),
+
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text(
-          'Find Events',
+          'Event',
           style: TextStyle(
-            color: AppColors.appDarkGreenColor,
-            fontSize: 24,
+            color: Colors.black,
+            fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Add a event',
-            onPressed: _showAddEventDialog,
-            icon: const Icon(
-              Icons.add_circle_outline,
-              color: AppColors.appLightGreenColor,
-              size: 29,
+        centerTitle: false,
+      ),
+
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Discover Events',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+
+                OutlinedButton.icon(
+                  onPressed: _selectFilterDate,
+                  icon: Icon(Icons.calendar_month, color: darkGreen),
+                  label: Text(
+                    _filterDate == null ? 'Filter' : _formatDate(_filterDate!),
+                    style: TextStyle(color: darkGreen),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // Welcome section
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.appDarkGreenColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
+
+          Expanded(
+            child: StreamBuilder<List<EventModel>>(
+              stream: _eventService.getUpcomingEvents(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Center(child: Text('Somthing went wrong'));
+                }
+
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Center(
+                    child: CircularProgressIndicator(color: darkGreen),
+                  );
+                }
+
+                final now = DateTime.now();
+                final events = snapshot.data ?? [];
+                final filteredEvents = events.where((event) {
+                  final eventStart = event.eventStartTime;
+                  final isUpcoming = eventStart.isAfter(now);
+                  final matchesDate =
+                      _filterDate == null ||
+                      (event.eventDate.year == _filterDate!.year &&
+                          event.eventDate.month == _filterDate!.month &&
+                          event.eventDate.day == _filterDate!.day);
+
+                  return isUpcoming && matchesDate;
+                }).toList();
+
+                filteredEvents.sort((a, b) {
+                  return a.eventStartTime.compareTo(b.eventStartTime);
+                });
+
+                if (filteredEvents.isEmpty) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Your next entertaining starts here!',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Find your vibe and enjoy your self.',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.85),
-                                  fontSize: 13,
-                                  height: 1.5,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              ElevatedButton.icon(
-                                onPressed: _showAddEventDialog,
-                                icon: const Icon(Icons.add, size: 18),
-                                label: const Text('Post a event'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.appLightGreenColor,
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.work_outline_rounded,
-                          color: Colors.white,
-                          size: 55,
+                        Icon(Icons.event_busy, size: 65, color: Colors.white),
+
+                        SizedBox(height: 12),
+                        Text(
+                          'No upcoming events',
+                          style: TextStyle(fontSize: 16, color: Colors.white),
                         ),
                       ],
                     ),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
 
-                  const SizedBox(height: 24),
+                  itemCount: filteredEvents.length,
+                  itemBuilder: (context, index) {
+                    final event = filteredEvents[index];
 
-                  // Search bar
-                  TextField(
-                    controller: searchController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: 'Search events, dates...',
-                      hintStyle: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 13,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: AppColors.appLightGreenColor,
-                      ),
-                      suffixIcon: searchController.text.isNotEmpty
-                          ? IconButton(
-                              onPressed: () {
-                                searchController.clear();
-                                setState(() {});
-                              },
-                              icon: const Icon(Icons.close),
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(15),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 22),
-
-                  // events heading
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Explore Events',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.appDarkGreenColor,
-                        ),
-                      ),
-                      Text(
-                        '${visibleevents.length} events',
-                        style: TextStyle(
-                          color: AppColors.appTextGreenColor,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  const SizedBox(height: 10),
-
-                  // event cards
-                  if (visibleevents.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(30),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const Column(
-                        children: [
-                          Icon(
-                            Icons.search_off_rounded,
-                            size: 50,
-                            color: AppColors.appLightGreenColor,
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            'No events found',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.appDarkGreenColor,
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Try another search or add a new event.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
-                    )
-                  else
-                    ...visibleevents.map((event) => _buildJobCard(event)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildJobCard(Event event) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5EDE6)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0x08000000),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE7F5EA),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.business_center_outlined,
-                  color: AppColors.appLightGreenColor,
-                  size: 27,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      event.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.appDarkGreenColor,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      event.faculty,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE7F5EA),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ],
-          ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (event.eventImageUrl != null &&
+                              event.eventImageUrl!.isNotEmpty)
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(16),
+                              ),
 
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () => _showeventDetails(event),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.appDarkGreenColor,
-                side: const BorderSide(color: AppColors.appLightGreenColor),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'View Details',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+                              child: Image.network(
+                                event.eventImageUrl!,
+                                height: 160,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    height: 130,
+                                    color: Colors.grey.shade200,
+                                    child: const Icon(
+                                      Icons.image_not_supported,
+                                      size: 40,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
 
-  Widget _buildeventInfo(IconData icon, String text) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: AppColors.appLightGreenColor),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(color: Colors.black54, fontSize: 13),
-          ),
-        ),
-      ],
-    );
-  }
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  event.eventTitle,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
 
-  void _showeventDetails(Event event) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
-          ),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    event.title,
-                    style: const TextStyle(
-                      color: AppColors.appDarkGreenColor,
-                      fontSize: 23,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    event.faculty,
-                    style: const TextStyle(
-                      color: AppColors.appLightGreenColor,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _buildeventInfo(Icons.location_on_outlined, event.location),
+                                const SizedBox(height: 7),
 
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Event Description',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.appDarkGreenColor,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    event.description,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.6,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(this.context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Application feature will be added later.',
+                                Text(
+                                  event.eventDescription,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 12),
+
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today,
+                                      size: 16,
+                                      color: darkGreen,
+                                    ),
+
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      _formatDate(event.eventDate),
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 7),
+
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.access_time,
+                                      size: 16,
+                                      color: darkGreen,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      '${_formatTime(event.eventStartTime)} - ${_formatTime(event.eventEndTime)}',
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 7),
+
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.location_on,
+                                      size: 16,
+                                      color: darkGreen,
+                                    ),
+
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: Text(
+                                        event.eventVenue,
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.appDarkGreenColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                      ),
-                      child: const Text('Add to Reminder'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showAddEventDialog() {
-    final formKey = GlobalKey<FormState>();
-    final titleController = TextEditingController();
-    final facultyController = TextEditingController();
-    final locationController = TextEditingController();
-    final descriptionController = TextEditingController();
-
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              title: const Text(
-                'Post a New Event',
-                style: TextStyle(
-                  color: AppColors.appDarkGreenColor,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: SizedBox(
-                width: 420,
-                child: SingleChildScrollView(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildFormField(
-                          controller: titleController,
-                          label: 'Event Title',
-                          icon: Icons.event,
-                        ),
-                        _buildFormField(
-                          controller: facultyController,
-                          label: 'Faculty Name',
-                          icon: Icons.cast_for_education,
-                        ),
-                        _buildFormField(
-                          controller: locationController,
-                          label: 'Location',
-                          icon: Icons.location_on_outlined,
-                        ),
-
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: descriptionController,
-                          maxLines: 4,
-                          decoration: _formDecoration(
-                            'Event Description',
-                            Icons.description_outlined,
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Please enter a description';
-                            }
-                            return null;
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (!formKey.currentState!.validate()) return;
-
-                    setState(() {
-                      events.insert(
-                        0,
-                        Event(
-                          id: DateTime.now().microsecondsSinceEpoch.toString(),
-                          title: titleController.text.trim(),
-                          faculty: facultyController.text.trim(),
-                          location: locationController.text.trim(),
-                          description: descriptionController.text.trim(),
-                        ),
-                      );
-
-                      selectedFilter = 'All';
-                      searchController.clear();
-                    });
-
-                    Navigator.pop(dialogContext);
-
-                    ScaffoldMessenger.of(this.context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Event added to the list successfully!'),
-                        backgroundColor: AppColors.appDarkGreenColor,
+                        ],
                       ),
                     );
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.appDarkGreenColor,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('Add Event'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    ).then((_) {
-      titleController.dispose();
-      facultyController.dispose();
-      locationController.dispose();
-      descriptionController.dispose();
-    });
-  }
+                );
+              },
+            ),
+          ),
+        ],
+      ),
 
-  Widget _buildFormField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        decoration: _formDecoration(label, icon),
-        validator: (value) {
-          if (value == null || value.trim().isEmpty) {
-            return 'Please enter $label';
-          }
-          return null;
-        },
-      ),
-    );
-  }
-
-  InputDecoration _formDecoration(String label, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon, color: AppColors.appLightGreenColor),
-      filled: true,
-      fillColor: const Color(0xFFF5F8F5),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFDCE7DE)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFDCE7DE)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.appLightGreenColor,
-          width: 1.5,
-        ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openAddEventDialog,
+        backgroundColor: darkGreen,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Add Event'),
       ),
     );
   }
