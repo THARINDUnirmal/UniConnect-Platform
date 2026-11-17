@@ -18,6 +18,14 @@ class SinglePostPage extends StatelessWidget {
           },
           icon: Icon(Icons.arrow_back_ios, color: Colors.white),
         ),
+        title: Text(
+          post.postAddUserName,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
       body: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -27,7 +35,8 @@ class SinglePostPage extends StatelessWidget {
             child: Image.network(
               post.postImageUrl,
               width: double.infinity,
-              fit: BoxFit.cover,
+              height: 700,
+              fit: BoxFit.contain,
               loadingBuilder: (context, child, progress) {
                 if (progress == null) return child;
 
@@ -66,7 +75,13 @@ class SinglePostPage extends StatelessWidget {
             ),
           ),
           SizedBox(height: 20),
-          Text(post.postCaption, style: TextStyle(color: Colors.white)),
+          Padding(
+            padding: const EdgeInsets.only(left: 20),
+            child: Text(
+              post.postCaption,
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
         ],
       ),
     );
