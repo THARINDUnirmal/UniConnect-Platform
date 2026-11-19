@@ -6,9 +6,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/cloudinary/cloudinary_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
@@ -343,7 +345,19 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     Colors.green,
                   ),
                 ),
-                _buildMediaButton(Icons.movie_outlined, 'Reel', Colors.green),
+                GestureDetector(
+                  onTap: () {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "This feature is currently unavailable!",
+                    );
+                  },
+                  child: _buildMediaButton(
+                    Icons.movie_outlined,
+                    'Reel',
+                    Colors.green,
+                  ),
+                ),
               ],
             ),
             SizedBox(height: 20),
