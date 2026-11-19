@@ -61,7 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool isLoading = false;
   bool hasMore = true;
 
-  List<String> tabTitles = ["Posts", "Reels", "Media", "saved"];
+  List<String> tabTitles = ["Posts", "Reels", "saved"];
 
   // GET USER DATA
   Future<void> userDataGet() async {
@@ -249,12 +249,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   SizedBox(height: 5),
 
                   Text(
-                    "Passionate about coding",
-                    style: TextStyle(fontSize: 14, color: Colors.black54),
-                  ),
-
-                  Text(
-                    "Eat 🍔 Sleep 😴 Coding 👨‍💻 repeat 📧",
+                    currentUser.isAnonymous
+                        ? "Anonymous Bio"
+                        : userData.bio.isEmpty
+                        ? "No data"
+                        : userData.bio,
                     style: TextStyle(fontSize: 14, color: Colors.black54),
                   ),
 
@@ -314,9 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       profileStatItem(
-                        currentUser.isAnonymous
-                            ? "0"
-                            : userData.postCount.toString(),
+                        currentUser.isAnonymous ? "0" : posts.length.toString(),
                         "Posts",
                       ),
                       profileStatItem(

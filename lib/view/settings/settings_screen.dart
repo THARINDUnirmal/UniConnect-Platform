@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
 
 class SettingsScreen extends StatelessWidget {
   final UserModel userData;
@@ -356,10 +357,14 @@ Future<void> logoutFunction({required BuildContext context}) async {
             children: [
               InkWell(
                 onTap: () async {
+                  await AuthServices().logOut(context: context);
                   if (context.mounted) {
                     Navigator.pop(context);
                   }
-                  await AuthServices().logOut(context: context);
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (context) => AuthWrapper()),
+                  );
                 },
                 child: logoutButton("Yes", Colors.red, true),
               ),

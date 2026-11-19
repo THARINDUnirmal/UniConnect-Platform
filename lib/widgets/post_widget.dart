@@ -6,6 +6,7 @@ import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
+import 'package:uniconnect_platform/view/single_screens/user_profile_screen.dart';
 import 'package:uniconnect_platform/widgets/comment_widget.dart';
 
 class PostWidget extends StatefulWidget {
@@ -246,22 +247,32 @@ class _PostWidgetState extends State<PostWidget> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: Colors.grey.shade200,
-                child: ClipOval(
-                  child: Image.network(
-                    widget.userImageUrl,
-                    width: 52,
-                    height: 52,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Icon(
-                        Icons.person,
-                        size: 30,
-                        color: Colors.grey.shade500,
-                      );
-                    },
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => UserProfileScreen(),
+                    ),
+                  );
+                },
+                child: CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.grey.shade200,
+                  child: ClipOval(
+                    child: Image.network(
+                      widget.userImageUrl,
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(
+                          Icons.person,
+                          size: 30,
+                          color: Colors.grey.shade500,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),

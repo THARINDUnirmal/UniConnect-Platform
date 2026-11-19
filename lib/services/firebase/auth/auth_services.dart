@@ -122,10 +122,7 @@ class AuthServices {
   Future<void> logOut({required BuildContext context}) async {
     await auth.signOut();
     await googleSignIn.disconnect();
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => AuthWrapper()),
-    );
+
     PopUpMessages().showSuccessSnackBar(context, "Log Out Successfull");
   }
 }

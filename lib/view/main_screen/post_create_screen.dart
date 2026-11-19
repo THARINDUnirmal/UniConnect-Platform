@@ -345,7 +345,19 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
                     Colors.green,
                   ),
                 ),
-                _buildMediaButton(Icons.movie_outlined, 'Reel', Colors.green),
+                GestureDetector(
+                  onTap: () {
+                    PopUpMessages().showErrorSnackBar(
+                      context,
+                      "This feature is currently unavailable!",
+                    );
+                  },
+                  child: _buildMediaButton(
+                    Icons.movie_outlined,
+                    'Reel',
+                    Colors.green,
+                  ),
+                ),
               ],
             ),
             SizedBox(height: 20),
