@@ -6,7 +6,7 @@ import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
-import 'package:uniconnect_platform/view/single_screens/user_profile_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/other_user_profile_screen.dart';
 import 'package:uniconnect_platform/widgets/comment_widget.dart';
 
 class PostWidget extends StatefulWidget {
@@ -252,7 +252,8 @@ class _PostWidgetState extends State<PostWidget> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => UserProfileScreen(),
+                      builder: (context) =>
+                          UserProfileScreen(userId: widget.postUserId),
                     ),
                   );
                 },
