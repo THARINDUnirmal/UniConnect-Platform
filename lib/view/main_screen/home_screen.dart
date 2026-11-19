@@ -10,6 +10,7 @@ import 'package:uniconnect_platform/view/chat_screen/chat_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/animated_button.dart';
 import 'package:uniconnect_platform/view/single_screens/notifications_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/search_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
 
 import 'package:uniconnect_platform/widgets/post_widget.dart';
 
@@ -275,14 +276,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     Column(
                       children: [
                         ...posts.map((post) {
-                          return PostWidget(
-                            postUserId: post.postAddUserId,
-                            postId: post.id,
-                            image: post.postImageUrl,
-                            postCaption: post.postCaption,
-                            postLike: post.postLikeCount,
-                            userName: post.postAddUserName,
-                            userImageUrl: post.postAddUserPhotoUrl,
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      SinglePostPage(post: post),
+                                ),
+                              );
+                            },
+                            child: PostWidget(
+                              postUserId: post.postAddUserId,
+                              postId: post.id,
+                              image: post.postImageUrl,
+                              postCaption: post.postCaption,
+                              postLike: post.postLikeCount,
+                              userName: post.postAddUserName,
+                              userImageUrl: post.postAddUserPhotoUrl,
+                            ),
                           );
                         }),
 

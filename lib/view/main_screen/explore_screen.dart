@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/single_screens/groups_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/jobs_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/events_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const new({super.key});
@@ -136,6 +137,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           setState(() {
                             index = 4;
                           });
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => EventsScreen(),
+                            ),
+                          );
                         },
                         selected: index == 4 ? true : false,
                         text: "Events",
