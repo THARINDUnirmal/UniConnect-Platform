@@ -7,10 +7,16 @@ import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
 
 class UserProfileScreen extends StatefulWidget {
+  final PostModel postModelData;
   final String userId;
-  const UserProfileScreen({super.key, required this.userId});
+  const UserProfileScreen({
+    super.key,
+    required this.userId,
+    required this.postModelData,
+  });
 
   @override
   State<UserProfileScreen> createState() => _UserProfileScreenState();
@@ -426,47 +432,57 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
           final post = posts[index];
 
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(15),
-            child: Image.network(
-              post.postImageUrl,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
+          return GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SinglePostPage(post: post),
+                ),
+              );
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Image.network(
+                post.postImageUrl,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
 
-                return Container(
-                  height: 250,
-                  width: double.infinity,
-                  color: Colors.grey.shade100,
-                  child: const Center(child: CircularProgressIndicator()),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 250,
-                  width: double.infinity,
-                  color: Colors.grey.shade200,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.broken_image_outlined,
-                        size: 45,
-                        color: Colors.grey.shade500,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        "Image unavailable",
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 13,
+                  return Container(
+                    height: 250,
+                    width: double.infinity,
+                    color: Colors.grey.shade100,
+                    child: const Center(child: CircularProgressIndicator()),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 250,
+                    width: double.infinity,
+                    color: Colors.grey.shade200,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.broken_image_outlined,
+                          size: 45,
+                          color: Colors.grey.shade500,
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                        const SizedBox(height: 8),
+                        Text(
+                          "Image unavailable",
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           );
         },

@@ -286,15 +286,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               );
                             },
-                            child: PostWidget(
-                              postUserId: post.postAddUserId,
-                              postId: post.id,
-                              image: post.postImageUrl,
-                              postCaption: post.postCaption,
-                              postLike: post.postLikeCount,
-                              userName: post.postAddUserName,
-                              userImageUrl: post.postAddUserPhotoUrl,
-                            ),
+                            child: PostWidget(postData: post),
                           );
                         }),
 

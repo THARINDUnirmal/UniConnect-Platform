@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
@@ -10,24 +11,9 @@ import 'package:uniconnect_platform/view/single_screens/other_user_profile_scree
 import 'package:uniconnect_platform/widgets/comment_widget.dart';
 
 class PostWidget extends StatefulWidget {
-  final String postId;
-  final String postUserId;
-  final String image;
-  final String userName;
-  final String postCaption;
-  final String userImageUrl;
-  final int postLike;
+  final PostModel postData;
 
-  const PostWidget({
-    super.key,
-    required this.postId,
-    required this.postUserId,
-    required this.image,
-    required this.userName,
-    required this.postCaption,
-    required this.postLike,
-    required this.userImageUrl,
-  });
+  const PostWidget({super.key, required this.postData});
 
   @override
   State<PostWidget> createState() => _PostWidgetState();
@@ -65,7 +51,7 @@ class _PostWidgetState extends State<PostWidget> {
     });
 
     try {
-      await _postService.togglePostLike(widget.postId, userId);
+      await _postService.togglePostLike(widget.postData.id, userId);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -92,16 +78,17 @@ class _PostWidgetState extends State<PostWidget> {
     return StreamBuilder<bool>(
       stream: userId == null
           ? null
-          : _postService.isPostLikedStream(widget.postId, userId),
+          : _postService.isPostLikedStream(widget.postData.id, userId),
       initialData: false,
       builder: (context, likeSnapshot) {
         final isLiked = likeSnapshot.data ?? false;
 
         return StreamBuilder<int>(
-          stream: _postService.getPostLikeCountStream(widget.postId),
-          initialData: widget.postLike,
+          stream: _postService.getPostLikeCountStream(widget.postData.id),
+          initialData: widget.postData.postLikeCount,
           builder: (context, countSnapshot) {
-            final likeCount = countSnapshot.data ?? widget.postLike;
+            final likeCount =
+                countSnapshot.data ?? widget.postData.postLikeCount;
 
             return GestureDetector(
               onTap: _isUpdatingLike ? null : _toggleLike,
@@ -141,7 +128,10 @@ class _PostWidgetState extends State<PostWidget> {
     });
 
     try {
-      final result = await _userService.addFriend(userId, widget.postUserId);
+      final result = await _userService.addFriend(
+        userId,
+        widget.postData.postAddUserId,
+      );
 
       if (!mounted) return;
 
@@ -172,12 +162,15 @@ class _PostWidgetState extends State<PostWidget> {
     final userId = currentUserId;
 
     // HIDE BUTTON FOR OWN POSTS
-    if (userId == null || userId == widget.postUserId) {
+    if (userId == null || userId == widget.postData.postAddUserId) {
       return const SizedBox.shrink();
     }
 
     return StreamBuilder<bool>(
-      stream: _userService.isFriendStream(userId, widget.postUserId),
+      stream: _userService.isFriendStream(
+        userId,
+        widget.postData.postAddUserId,
+      ),
       builder: (context, snapshot) {
         // WAIT FOR FIRESTORE DATA
         if (!snapshot.hasData) {
@@ -252,8 +245,10 @@ class _PostWidgetState extends State<PostWidget> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                          UserProfileScreen(userId: widget.postUserId),
+                      builder: (context) => UserProfileScreen(
+                        userId: widget.postData.postAddUserId,
+                        postModelData: widget.postData,
+                      ),
                     ),
                   );
                 },
@@ -262,7 +257,7 @@ class _PostWidgetState extends State<PostWidget> {
                   backgroundColor: Colors.grey.shade200,
                   child: ClipOval(
                     child: Image.network(
-                      widget.userImageUrl,
+                      widget.postData.postAddUserPhotoUrl,
                       width: 52,
                       height: 52,
                       fit: BoxFit.cover,
@@ -288,7 +283,7 @@ class _PostWidgetState extends State<PostWidget> {
                       SizedBox(
                         width: MediaQuery.of(context).size.width * 0.3,
                         child: Text(
-                          widget.userName,
+                          widget.postData.postAddUserName,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 16,
@@ -343,7 +338,7 @@ class _PostWidgetState extends State<PostWidget> {
           const SizedBox(height: 20),
 
           Text(
-            widget.postCaption,
+            widget.postData.postCaption,
             maxLines: 2,
             style: const TextStyle(fontSize: 16),
           ),
@@ -353,7 +348,7 @@ class _PostWidgetState extends State<PostWidget> {
           ClipRRect(
             borderRadius: BorderRadius.circular(15),
             child: Image.network(
-              widget.image,
+              widget.postData.postImageUrl,
               width: double.infinity,
               fit: BoxFit.cover,
               loadingBuilder: (context, child, progress) {
@@ -403,7 +398,7 @@ class _PostWidgetState extends State<PostWidget> {
 
               InkWell(
                 onTap: () {
-                  bottomSheet(context, widget.postId);
+                  bottomSheet(context, widget.postData.id);
                 },
                 child: Row(
                   children: [
