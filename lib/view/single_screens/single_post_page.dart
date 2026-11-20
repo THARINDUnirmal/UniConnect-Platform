@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/services/download/download_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 
 class SinglePostPage extends StatelessWidget {
   final PostModel post;
@@ -42,8 +43,12 @@ class SinglePostPage extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            onSelected: (value) {
-              if (value == 'report') {}
+            onSelected: (value) async {
+              if (value == 'report') {
+              } else if (value == 'Delete') {
+                //todo activiti=y
+                await PostFirebaseServices().deletePost(post.id);
+              } else if (value == 'Edit') {}
             },
             itemBuilder: (context) => [
               const PopupMenuItem(
@@ -58,7 +63,7 @@ class SinglePostPage extends StatelessWidget {
               ),
               if (AuthServices().curruntUserData.uid == post.postAddUserId)
                 const PopupMenuItem(
-                  value: 'Delete Post',
+                  value: 'Delete',
                   child: Row(
                     children: [
                       Icon(
@@ -73,7 +78,7 @@ class SinglePostPage extends StatelessWidget {
                 ),
               if (AuthServices().curruntUserData.uid == post.postAddUserId)
                 const PopupMenuItem(
-                  value: 'Edit Post',
+                  value: 'Edit',
                   child: Row(
                     children: [
                       Icon(Icons.edit, color: Colors.grey, size: 20),
