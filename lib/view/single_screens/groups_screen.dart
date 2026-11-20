@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uniconnect_platform/view/message/single_chat.dart';
 
 class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key});
@@ -113,73 +114,86 @@ class _GroupsScreenState extends State<GroupsScreen> {
                 itemCount: currentList.length,
                 itemBuilder: (context, index) {
                   final item = currentList[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(15),
-                      border: const Border(
-                        bottom: BorderSide(color: Colors.black, width: 1),
-                      ),
-                    ),
-                    child: Stack(
-                      children: [
-                        Row(
-                          children: [
-                            const CircleAvatar(
-                              radius: 27,
-                              child: Icon(Icons.person, size: 28),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item["name"]!,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  Text(
-                                    item["message"]!,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w100,
-                                      color: Colors.black45,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              item["date"]!,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w100,
-                                color: Colors.black45,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (selectedTab == 0)
-                          Positioned(
-                            bottom: 1,
-                            left: 38,
-                            child: Container(
-                              width: 13,
-                              height: 13,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color.fromARGB(255, 101, 235, 105),
-                              ),
-                            ),
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => Singlechat(
+                            name: item["name"].toString(),
+                            isUser: false,
                           ),
-                      ],
+                        ),
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        border: const Border(
+                          bottom: BorderSide(color: Colors.black, width: 1),
+                        ),
+                      ),
+                      child: Stack(
+                        children: [
+                          Row(
+                            children: [
+                              const CircleAvatar(
+                                radius: 27,
+                                child: Icon(Icons.person, size: 28),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item["name"]!,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    Text(
+                                      item["message"]!,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w100,
+                                        color: Colors.black45,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                item["date"]!,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w100,
+                                  color: Colors.black45,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (selectedTab == 0)
+                            Positioned(
+                              bottom: 1,
+                              left: 38,
+                              child: Container(
+                                width: 13,
+                                height: 13,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Color.fromARGB(255, 101, 235, 105),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   );
                 },
