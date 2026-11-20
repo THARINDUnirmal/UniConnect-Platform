@@ -133,7 +133,6 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                                 postCount: 0,
                                 followingCount: 0,
                                 savedPost: [],
-                                userPost: [],
                                 backgroundImageUrl: "",
                                 userEmail: user.email ?? "No Email",
                                 savedJobs: [],

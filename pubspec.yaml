@@ -42,6 +42,7 @@ dependencies:
   google_sign_in: ^6.1.0
   cloud_firestore: ^7.1.0
   image_picker: ^1.2.4
+  lottie: ^3.8.2
 
 dev_dependencies:
   flutter_test:
@@ -69,7 +70,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
-    # - assets/lotties/
+    - assets/lotties/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

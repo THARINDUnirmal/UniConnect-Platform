@@ -15,7 +15,6 @@ class UserModel {
   final int followingCount;
   final int postCount;
   final List<PostModel> savedPost;
-  final List<PostModel> userPost;
   final List<JobModel> savedJobs;
   final List<UserModel> userFriends;
   final DateTime accountCreateDate;
@@ -30,7 +29,6 @@ class UserModel {
     required this.postCount,
     required this.followingCount,
     required this.savedPost,
-    required this.userPost,
     required this.backgroundImageUrl,
     required this.userEmail,
     required this.savedJobs,
@@ -54,10 +52,6 @@ class UserModel {
       followingCount: json['followingCount'] ?? 0,
 
       savedPost: (json['savedPost'] as List<dynamic>? ?? [])
-          .map((e) => PostModel.fromJson(Map<String, dynamic>.from(e)))
-          .toList(),
-
-      userPost: (json['userPost'] as List<dynamic>? ?? [])
           .map((e) => PostModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
 
@@ -96,7 +90,6 @@ class UserModel {
       'postCount': postCount,
 
       'savedPost': savedPost.map((e) => e.toJson()).toList(),
-      'userPost': userPost.map((e) => e.toJson()).toList(),
       'savedJobs': savedJobs.map((e) => e.toJson()).toList(),
       'userFriends': userFriends.map((e) => e.toJson()).toList(),
 

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
+import 'package:uniconnect_platform/view/single_screens/user_profile_screen.dart';
 import 'package:uniconnect_platform/widgets/comment_widget.dart';
 
 class PostWidget extends StatefulWidget {
@@ -47,7 +49,9 @@ class _PostWidgetState extends State<PostWidget> {
   Future<void> _toggleLike() async {
     final userId = currentUserId;
 
-    if (userId == null) {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (userId == null || currentUser!.isAnonymous) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please login to like posts")),
       );
@@ -81,6 +85,8 @@ class _PostWidgetState extends State<PostWidget> {
 
   // LIKE BUTTON WITH REALTIME STATUS AND COUNT
   Widget _buildLikeButton() {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
     final userId = currentUserId;
 
     return StreamBuilder<bool>(
@@ -241,22 +247,32 @@ class _PostWidgetState extends State<PostWidget> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: Colors.grey.shade200,
-                child: ClipOval(
-                  child: Image.network(
-                    widget.userImageUrl,
-                    width: 52,
-                    height: 52,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Icon(
-                        Icons.person,
-                        size: 30,
-                        color: Colors.grey.shade500,
-                      );
-                    },
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => UserProfileScreen(),
+                    ),
+                  );
+                },
+                child: CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.grey.shade200,
+                  child: ClipOval(
+                    child: Image.network(
+                      widget.userImageUrl,
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Icon(
+                          Icons.person,
+                          size: 30,
+                          color: Colors.grey.shade500,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -429,14 +445,18 @@ class _PostWidgetState extends State<PostWidget> {
 }
 
 // COMMENTS BOTTOM SHEET
-void bottomSheet(BuildContext context, String postId) {
+void bottomSheet(BuildContext context, String postId) async {
   User userData = AuthServices().curruntUserData;
+
+  UserModel? realUser = await UserFirebaseServices().getUser(
+    userId: userData.uid,
+  );
   showModalBottomSheet(
     context: context,
     builder: (context) {
       return CommentWidget(
         currentUserId: userData.uid,
-        currentUserName: userData.displayName ?? "user",
+        currentUserName: realUser!.name,
         currentUserPhotoUrl: userData.photoURL!,
         postId: postId,
       );
