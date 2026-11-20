@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/services/download/download_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 class SinglePostPage extends StatelessWidget {
@@ -28,6 +29,12 @@ class SinglePostPage extends StatelessWidget {
           ),
         ),
         actions: [
+          IconButton(
+            onPressed: () {
+              DownloadService.downloadImage(context, post.postAddUserPhotoUrl);
+            },
+            icon: Icon(Icons.download, color: Colors.white),
+          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             color: Colors.white,
