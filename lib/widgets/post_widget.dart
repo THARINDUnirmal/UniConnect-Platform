@@ -245,9 +245,8 @@ class _PostWidgetState extends State<PostWidget> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => UserProfileScreen(
+                      builder: (context) => OtherUserProfileScreen(
                         userId: widget.postData.postAddUserId,
-                        postModelData: widget.postData,
                       ),
                     ),
                   );

@@ -9,20 +9,15 @@ import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_se
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
 
-class UserProfileScreen extends StatefulWidget {
-  final PostModel postModelData;
+class OtherUserProfileScreen extends StatefulWidget {
   final String userId;
-  const UserProfileScreen({
-    super.key,
-    required this.userId,
-    required this.postModelData,
-  });
+  const OtherUserProfileScreen({super.key, required this.userId});
 
   @override
-  State<UserProfileScreen> createState() => _UserProfileScreenState();
+  State<OtherUserProfileScreen> createState() => _OtherUserProfileScreenState();
 }
 
-class _UserProfileScreenState extends State<UserProfileScreen> {
+class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
   int selectedTab = 0;
 
   int friendCount = 0;
