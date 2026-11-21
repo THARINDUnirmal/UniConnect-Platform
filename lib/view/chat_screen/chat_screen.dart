@@ -170,7 +170,7 @@ class _ChatScreenState extends State<ChatScreen> {
     double width = MediaQuery.of(context).size.width;
     double height = MediaQuery.of(context).size.height;
     return Scaffold(
-      //mewage hadanna 
+      //mewage hadanna
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(10),
@@ -400,7 +400,10 @@ class _ChatScreenState extends State<ChatScreen> {
               child: _isLoading
                   ? const Padding(
                       padding: EdgeInsets.all(15),
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Icon(Icons.arrow_upward, color: Colors.white),
             ),
@@ -481,29 +484,48 @@ class TypingIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 44, bottom: 18),
+      padding: const EdgeInsets.only(left: 10, bottom: 18),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
-          decoration: BoxDecoration(
-            color: const Color.fromARGB(255, 83, 198, 79),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: const SizedBox(
-            width: 30,
-            height: 18,
-            child: Center(
-              child: Text(
-                '•••',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  letterSpacing: 3,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFF6C63FF).withOpacity(0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome,
+                size: 20,
+                color: Color(0xFF8B83FF),
+              ),
+            ),
+            SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+              decoration: BoxDecoration(
+                color: const Color.fromARGB(255, 83, 198, 79),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const SizedBox(
+                width: 30,
+                height: 18,
+                child: Center(
+                  child: Text(
+                    '•••',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      letterSpacing: 3,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

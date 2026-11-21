@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
+import 'package:uniconnect_platform/view/single_screens/other_user_profile_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -300,7 +301,18 @@ class _SearchScreenState extends State<SearchScreen> {
                 else
                   Column(
                     children: searchResults.map((user) {
-                      return userCard(user);
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  OtherUserProfileScreen(userId: user.userId),
+                            ),
+                          );
+                        },
+                        child: userCard(user),
+                      );
                     }).toList(),
                   ),
               ]

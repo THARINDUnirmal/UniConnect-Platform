@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
-import 'package:uniconnect_platform/view/single_screens/groups_screen.dart';
+import 'package:uniconnect_platform/view/single_screens/group_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/jobs_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/events_screen.dart';
+import 'package:uniconnect_platform/view/game/uniconnect_learn_play.dart';
 
 class ExploreScreen extends StatefulWidget {
   const new({super.key});
@@ -98,7 +99,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => GroupsScreen(),
+                              builder: (context) => GroupScreen(),
                             ),
                           );
                         },
@@ -127,9 +128,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           setState(() {
                             index = 3;
                           });
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const GameHubScreen(),
+                            ),
+                          );
                         },
                         selected: index == 3 ? true : false,
-                        text: "Posts",
+                        text: "Game",
                         iconUrl: "assets/icons/file-text.svg",
                       ),
                       filterWidget(

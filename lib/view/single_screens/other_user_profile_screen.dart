@@ -1,23 +1,23 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
-import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
-import 'package:uniconnect_platform/view/settings/settings_screen.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
-import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
+import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
 
-class UserProfileScreen extends StatefulWidget {
-  const UserProfileScreen({super.key});
+class OtherUserProfileScreen extends StatefulWidget {
+  final String userId;
+  const OtherUserProfileScreen({super.key, required this.userId});
 
   @override
-  State<UserProfileScreen> createState() => _UserProfileScreenState();
+  State<OtherUserProfileScreen> createState() => _OtherUserProfileScreenState();
 }
 
-class _UserProfileScreenState extends State<UserProfileScreen> {
+class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
   int selectedTab = 0;
 
   int friendCount = 0;
@@ -30,8 +30,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       friendCount = c;
     });
   }
-
-  User currentUser = AuthServices().curruntUserData;
 
   UserModel userData = UserModel(
     userId: "",
@@ -61,17 +59,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   bool isLoading = false;
   bool hasMore = true;
 
-  List<String> tabTitles = ["Posts", "Reels", "saved"];
+  List<String> tabTitles = ["Posts", "Reels"];
 
   // GET USER DATA
   Future<void> userDataGet() async {
-    final currentUser = FirebaseAuth.instance.currentUser;
-
-    if (currentUser == null) return;
-
     try {
       UserModel? userD = await UserFirebaseServices().getUser(
-        userId: currentUser.uid,
+        userId: widget.userId,
       );
 
       if (!mounted || userD == null) return;
@@ -94,7 +88,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     try {
       final result = await PostFirebaseServices().getPostsByUserId(
-        currentUser.uid,
+        widget.userId,
         lastDocument: lastDocument,
       );
 
@@ -133,11 +127,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     userDataGet();
     friendCountFunction();
-
-    // LOAD FIRST 20 POSTS
     loadPosts();
-
-    // LISTEN TO SCROLL
     _scrollController.addListener(_onScroll);
   }
 
@@ -166,13 +156,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   decoration: BoxDecoration(
                     image: DecorationImage(
                       image: NetworkImage(
-                        currentUser.isAnonymous
-                            ? "https://th.bing.com/th/id/OIP.kUBnA1VrEWVcLTKA51HlkwHaHa?w=199&h=199&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
-                            : "https://images.unsplash.com/photo-1623631484725-fef26b75b402?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTR8fGNhbXB1c3xlbnwwfHwwfHx8MA%3D%3D",
+                        "https://images.unsplash.com/photo-1623631484725-fef26b75b402?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTR8fGNhbXB1c3xlbnwwfHwwfHx8MA%3D%3D",
                       ),
-                      fit: currentUser.isAnonymous
-                          ? BoxFit.contain
-                          : BoxFit.cover,
+                      fit: BoxFit.cover,
                     ),
                   ),
                 ),
@@ -183,47 +169,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   child: Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: currentUser.isAnonymous
-                          ? Border.all(color: Colors.black, width: 2)
-                          : Border.all(color: Colors.white, width: 3),
+                      border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: CircleAvatar(
                       radius: 40,
                       backgroundImage: NetworkImage(
-                        currentUser.isAnonymous
-                            ? "https://th.bing.com/th/id/OIP.vmoycMUOmbcs0Vw-1iIdVAHaHa?w=176&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
-                            : userData.photoUrl.isEmpty
-                            ? "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTh8fHN0dWRlbnR8ZW58MHx8MHx8fDA%3D"
+                        userData.photoUrl.isEmpty
+                            ? "https://www.bing.com/th/id/OIP.dDKYQqVBsG1tIt2uJzEJHwHaHa?w=193&h=193&c=8&rs=1&qlt=90&o=6&dpr=1.3&pid=ImgAns&rm=2"
                             : userData.photoUrl,
                       ),
-                    ),
-                  ),
-                ),
-
-                Positioned(
-                  top: 50,
-                  right: 10,
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              SettingsScreen(userData: userData),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: 70,
-                      height: 45,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(blurRadius: 10, color: Colors.black),
-                        ],
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Center(child: Icon(Icons.settings)),
                     ),
                   ),
                 ),
@@ -238,7 +192,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    currentUser.isAnonymous ? "Anonymous User" : userData.name,
+                    userData.name,
                     style: TextStyle(
                       fontSize: 20,
                       color: Colors.black,
@@ -249,11 +203,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   SizedBox(height: 5),
 
                   Text(
-                    currentUser.isAnonymous
-                        ? "Anonymous Bio"
-                        : userData.bio.isEmpty
-                        ? "No data"
-                        : userData.bio,
+                    userData.bio.isEmpty ? "No data" : userData.bio,
                     style: TextStyle(fontSize: 14, color: Colors.black54),
                   ),
 
@@ -312,18 +262,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
+                      profileStatItem(posts.length.toString(), "Posts"),
+                      profileStatItem(friendCount.toString(), "Followers"),
                       profileStatItem(
-                        currentUser.isAnonymous ? "0" : posts.length.toString(),
-                        "Posts",
-                      ),
-                      profileStatItem(
-                        currentUser.isAnonymous ? "0" : friendCount.toString(),
-                        "Followers",
-                      ),
-                      profileStatItem(
-                        currentUser.isAnonymous
-                            ? "0"
-                            : userData.followingCount.toString(),
+                        userData.followingCount.toString(),
                         "Following",
                       ),
                     ],
@@ -331,36 +273,63 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
                   SizedBox(height: 20),
 
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const EditProfile(),
-                          ),
-                        );
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(
-                          color: AppColors.appDarkGreenColor,
-                          width: 1.5,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: MediaQuery.of(context).size.width * 0.4,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.blue,
+                          borderRadius: BorderRadius.circular(15),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SvgPicture.asset(
+                              "assets/icons/follow user.svg",
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              "Follow",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Text(
-                        "Add Friend",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.appDarkGreenColor,
+                      SizedBox(width: 10),
+                      Container(
+                        width: MediaQuery.of(context).size.width * 0.4,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SvgPicture.asset(
+                              "assets/icons/message-circle.svg",
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              "Message",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
+                    ],
                   ),
 
                   SizedBox(height: 25),
@@ -458,29 +427,58 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
           final post = posts[index];
 
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: post.postImageUrl.isNotEmpty
-                ? Image.network(
-                    post.postImageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: Colors.grey.shade200,
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.grey,
-                        ),
-                      );
-                    },
-                  )
-                : Container(
+          return GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SinglePostPage(post: post),
+                ),
+              );
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Image.network(
+                post.postImageUrl,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+
+                  return Container(
+                    height: 250,
+                    width: double.infinity,
+                    color: Colors.grey.shade100,
+                    child: const Center(child: CircularProgressIndicator()),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 250,
+                    width: double.infinity,
                     color: Colors.grey.shade200,
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
-                      color: Colors.grey,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.broken_image_outlined,
+                          size: 45,
+                          color: Colors.grey.shade500,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Image unavailable",
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  );
+                },
+              ),
+            ),
           );
         },
       );
