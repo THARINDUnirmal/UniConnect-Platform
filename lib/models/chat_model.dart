@@ -1,39 +1,55 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ChatModel {
-  String? id;
-  String? senderId;
-  String? receiverId;
-  String? message;
-  DateTime? timestamp;
+  final String chatId;
+  final List<String> members;
+  final String lastMessage;
+  final String lastSenderId;
+  final DateTime? lastMessageTime;
+  final Map<String, int> unreadCounts;
+  final Map<String, String> memberNames;
+  final Map<String, String> memberPhotos;
 
-  ChatModel({
-    this.id,
-    this.senderId,
-    this.receiverId,
-    this.message,
-    this.timestamp,
+  const ChatModel({
+    required this.chatId,
+    required this.members,
+    this.lastMessage = '',
+    this.lastSenderId = '',
+    this.lastMessageTime,
+    this.unreadCounts = const {},
+    this.memberNames = const {},
+    this.memberPhotos = const {},
   });
 
   factory ChatModel.fromJson(Map<String, dynamic> json) {
     return ChatModel(
-      id: json['id'],
-      senderId: json['senderId'],
-      receiverId: json['receiverId'],
-      message: json['message'],
-      timestamp: json['timestamp'] != null
-          ? (json['timestamp'] as Timestamp).toDate()
+      chatId: json['chatId'] ?? '',
+      members: List<String>.from(json['members'] ?? []),
+      lastMessage: json['lastMessage'] ?? '',
+      lastSenderId: json['lastSenderId'] ?? '',
+      lastMessageTime: json['lastMessageTime'] is Timestamp
+          ? (json['lastMessageTime'] as Timestamp).toDate()
           : null,
+      unreadCounts: (json['unreadCounts'] as Map<String, dynamic>? ?? {}).map(
+        (key, value) => MapEntry(key, (value as num).toInt()),
+      ),
+      memberNames: Map<String, String>.from(json['memberNames'] ?? {}),
+      memberPhotos: Map<String, String>.from(json['memberPhotos'] ?? {}),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
-      'senderId': senderId,
-      'receiverId': receiverId,
-      'message': message,
-      'timestamp': timestamp != null ? Timestamp.fromDate(timestamp!) : null,
+      'chatId': chatId,
+      'members': members,
+      'lastMessage': lastMessage,
+      'lastSenderId': lastSenderId,
+      'lastMessageTime': lastMessageTime == null
+          ? null
+          : Timestamp.fromDate(lastMessageTime!),
+      'unreadCounts': unreadCounts,
+      'memberNames': memberNames,
+      'memberPhotos': memberPhotos,
     };
   }
 }
