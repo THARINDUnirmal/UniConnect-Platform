@@ -178,18 +178,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHeader() {
     return Row(
       children: [
-        Expanded(
-          child: SizedBox(
-            height: 62,
+        SizedBox(
+          width: MediaQuery.of(context).size.width * 0.7,
+          height: MediaQuery.of(context).size.height * 0.1,
+          child: Transform.translate(
+            offset: Offset(-65, 13),
             child: Image.asset(
               "assets/images/uni connect text.png",
-              alignment: Alignment.centerLeft,
-              fit: BoxFit.contain,
+              width: MediaQuery.of(context).size.width * 0.8,
+              fit: BoxFit.cover,
             ),
           ),
         ),
 
-        const SizedBox(width: 12),
+        Spacer(),
 
         _iconButton(
           icon: Icons.notifications_none_rounded,
@@ -347,29 +349,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-          decoration: BoxDecoration(
-            color: lightGreen,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.people_alt_rounded, color: primaryGreen, size: 15),
-              SizedBox(width: 6),
-              Text(
-                "Community",
-                style: TextStyle(
-                  color: primaryGreen,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -428,18 +407,21 @@ class _HomeScreenState extends State<HomeScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 70),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 65,
-            height: 65,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: lightGreen,
-              shape: BoxShape.circle,
-            ),
-            child: const CircularProgressIndicator(
-              color: primaryGreen,
-              strokeWidth: 3,
+          Center(
+            child: Container(
+              width: 65,
+              height: 65,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: lightGreen,
+                shape: BoxShape.circle,
+              ),
+              child: const CircularProgressIndicator(
+                color: primaryGreen,
+                strokeWidth: 3,
+              ),
             ),
           ),
           const SizedBox(height: 20),

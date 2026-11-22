@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
-
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/view/single_screens/other_user_profile_screen.dart';
@@ -26,18 +24,29 @@ class _PostWidgetState extends State<PostWidget> {
   bool _isUpdatingLike = false;
   bool _isAddingFriend = false;
 
-  // CURRENT FIREBASE USER
-  String? get currentUserId {
-    return FirebaseAuth.instance.currentUser?.uid;
+  static const Color primaryGreen = Color(0xFF2E7D32);
+  static const Color lightGreen = Color(0xFFEAF5EC);
+  static const Color backgroundColor = Color(0xFFF7F9F7);
+
+  String? get currentUserId => FirebaseAuth.instance.currentUser?.uid;
+
+  // PROFILE NAVIGATION
+  void _openProfile() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            OtherUserProfileScreen(userId: widget.postData.postAddUserId),
+      ),
+    );
   }
 
-  // TOGGLE LIKE
+  // LIKE FUNCTION
   Future<void> _toggleLike() async {
     final userId = currentUserId;
-
     final currentUser = FirebaseAuth.instance.currentUser;
 
-    if (userId == null || currentUser!.isAnonymous) {
+    if (userId == null || currentUser == null || currentUser.isAnonymous) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please login to like posts")),
       );
@@ -69,10 +78,8 @@ class _PostWidgetState extends State<PostWidget> {
     }
   }
 
-  // LIKE BUTTON WITH REALTIME STATUS AND COUNT
+  // LIKE BUTTON
   Widget _buildLikeButton() {
-    final currentUser = FirebaseAuth.instance.currentUser;
-
     final userId = currentUserId;
 
     return StreamBuilder<bool>(
@@ -90,19 +97,13 @@ class _PostWidgetState extends State<PostWidget> {
             final likeCount =
                 countSnapshot.data ?? widget.postData.postLikeCount;
 
-            return GestureDetector(
-              onTap: _isUpdatingLike ? null : _toggleLike,
-              child: Row(
-                children: [
-                  Icon(
-                    isLiked ? Icons.favorite : Icons.favorite_border,
-                    size: 20,
-                    color: isLiked ? Colors.red : Colors.black,
-                  ),
-                  const SizedBox(width: 5),
-                  Text("$likeCount"),
-                ],
-              ),
+            return _actionButton(
+              icon: isLiked ? Icons.favorite : Icons.favorite_border,
+              label: "$likeCount",
+              iconColor: isLiked ? Colors.redAccent : Colors.grey.shade700,
+              labelColor: isLiked ? Colors.redAccent : Colors.grey.shade700,
+              isLoading: _isUpdatingLike,
+              onTap: _toggleLike,
             );
           },
         );
@@ -113,8 +114,9 @@ class _PostWidgetState extends State<PostWidget> {
   // ADD FRIEND
   Future<void> _addFriend() async {
     final userId = currentUserId;
+    final currentUser = FirebaseAuth.instance.currentUser;
 
-    if (userId == null) {
+    if (userId == null || currentUser == null || currentUser.isAnonymous) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please login to add friends")),
       );
@@ -157,11 +159,10 @@ class _PostWidgetState extends State<PostWidget> {
     }
   }
 
-  // ADD FRIEND BUTTON WITH REALTIME STATUS
+  // ADD FRIEND BUTTON
   Widget _buildAddFriendButton() {
     final userId = currentUserId;
 
-    // HIDE BUTTON FOR OWN POSTS
     if (userId == null || userId == widget.postData.postAddUserId) {
       return const SizedBox.shrink();
     }
@@ -172,51 +173,37 @@ class _PostWidgetState extends State<PostWidget> {
         widget.postData.postAddUserId,
       ),
       builder: (context, snapshot) {
-        // WAIT FOR FIRESTORE DATA
-        if (!snapshot.hasData) {
+        if (!snapshot.hasData || snapshot.data == true) {
           return const SizedBox.shrink();
         }
 
-        // ALREADY FRIEND - HIDE BUTTON
-        if (snapshot.data == true) {
-          return const SizedBox.shrink();
-        }
-
-        // NOT FRIEND - SHOW BUTTON
-        return InkWell(
+        return GestureDetector(
           onTap: _isAddingFriend ? null : _addFriend,
-          child: Container(
-            padding: EdgeInsets.all(5),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(5),
+              color: lightGreen,
+              borderRadius: BorderRadius.circular(30),
             ),
-
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_isAddingFriend)
                   const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    width: 13,
+                    height: 13,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: primaryGreen,
+                    ),
                   )
                 else
                   const Icon(
-                    Icons.person_add_alt_1,
+                    Icons.person_add_alt_1_rounded,
                     size: 16,
-                    color: Colors.green,
+                    color: primaryGreen,
                   ),
-
-                const SizedBox(width: 4),
-
-                Text(
-                  _isAddingFriend ? "Adding..." : "Add Friend",
-                  style: TextTheme.of(context).bodySmall!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green,
-                  ),
-                ),
               ],
             ),
           ),
@@ -232,225 +219,293 @@ class _PostWidgetState extends State<PostWidget> {
     ).showSnackBar(const SnackBar(content: Text("Post reported successfully")));
   }
 
+  // POST HEADER
+  Widget _buildPostHeader() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        GestureDetector(
+          onTap: _openProfile,
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: primaryGreen.withOpacity(0.35),
+                width: 1.5,
+              ),
+            ),
+            child: CircleAvatar(
+              radius: 23,
+              backgroundColor: lightGreen,
+              child: ClipOval(
+                child: Image.network(
+                  widget.postData.postAddUserPhotoUrl,
+                  width: 46,
+                  height: 46,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(
+                      Icons.person_rounded,
+                      color: primaryGreen,
+                      size: 25,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 11),
+
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: _openProfile,
+                child: Text(
+                  widget.postData.postAddUserName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    color: Color(0xFF202720),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Icon(
+                    Icons.public_rounded,
+                    size: 13,
+                    color: Colors.grey.shade500,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    "UniConnect community",
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        _buildAddFriendButton(),
+
+        const SizedBox(width: 4),
+
+        PopupMenuButton<String>(
+          icon: Icon(Icons.more_horiz_rounded, color: Colors.grey.shade700),
+          padding: EdgeInsets.zero,
+          tooltip: "More options",
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          onSelected: (value) {
+            if (value == 'report') {
+              reportPost();
+            }
+          },
+          itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'report',
+              child: Row(
+                children: [
+                  Icon(Icons.flag_outlined, color: Colors.redAccent, size: 19),
+                  SizedBox(width: 10),
+                  Text("Report Post"),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // POST CAPTION
+  Widget _buildCaption() {
+    if (widget.postData.postCaption.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 14),
+      child: Text(
+        widget.postData.postCaption,
+        style: const TextStyle(
+          fontSize: 14,
+          height: 1.6,
+          color: Color(0xFF303630),
+        ),
+      ),
+    );
+  }
+
+  // POST IMAGE
+  Widget _buildPostImage() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: AspectRatio(
+        aspectRatio: 1.15,
+        child: Image.network(
+          widget.postData.postImageUrl,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+
+            return Container(
+              color: backgroundColor,
+              child: Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: primaryGreen.withOpacity(0.6),
+                ),
+              ),
+            );
+          },
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              color: Colors.grey.shade100,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.image_not_supported_outlined,
+                    size: 45,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    "Image unavailable",
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ACTION BUTTON
+  Widget _actionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color? iconColor,
+    Color? labelColor,
+    bool isLoading = false,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isLoading)
+              SizedBox(
+                width: 17,
+                height: 17,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: iconColor ?? primaryGreen,
+                ),
+              )
+            else
+              Icon(icon, size: 20, color: iconColor ?? Colors.grey.shade700),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: labelColor ?? Colors.grey.shade700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // POST ACTIONS
+  Widget _buildPostActions() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _buildLikeButton(),
+
+          _actionButton(
+            icon: Icons.mode_comment_outlined,
+            label: "Comment",
+            onTap: () => bottomSheet(context, widget.postData.id),
+          ),
+
+          _actionButton(
+            icon: Icons.share_outlined,
+            label: "Share",
+            onTap: () {},
+          ),
+
+          IconButton(
+            onPressed: () {},
+            icon: Icon(
+              Icons.bookmark_border_rounded,
+              color: Colors.grey.shade700,
+              size: 21,
+            ),
+            tooltip: "Save post",
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 14),
       width: double.infinity,
-      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => OtherUserProfileScreen(
-                        userId: widget.postData.postAddUserId,
-                      ),
-                    ),
-                  );
-                },
-                child: CircleAvatar(
-                  radius: 26,
-                  backgroundColor: Colors.grey.shade200,
-                  child: ClipOval(
-                    child: Image.network(
-                      widget.postData.postAddUserPhotoUrl,
-                      width: 52,
-                      height: 52,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Icon(
-                          Icons.person,
-                          size: 30,
-                          color: Colors.grey.shade500,
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 15),
-
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: MediaQuery.of(context).size.width * 0.3,
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => OtherUserProfileScreen(
-                                  userId: widget.postData.postAddUserId,
-                                ),
-                              ),
-                            );
-                          },
-                          child: Text(
-                            widget.postData.postAddUserName,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextTheme.of(context).bodyMedium!
-                                .copyWith(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(width: 10),
-
-                      // ADD FRIEND BUTTON
-                      _buildAddFriendButton(),
-                    ],
-                  ),
-
-                  const Text(
-                    "User Name",
-                    style: TextStyle(fontSize: 12, color: Colors.black45),
-                  ),
-                ],
-              ),
-
-              const Spacer(),
-
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                onSelected: (value) {
-                  if (value == 'report') {
-                    reportPost();
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'report',
-                    child: Row(
-                      children: [
-                        Icon(Icons.flag_outlined, color: Colors.red, size: 20),
-                        SizedBox(width: 10),
-                        Text("Report Post"),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFEDEFED), width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.025),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
           ),
-
-          const SizedBox(height: 20),
-
-          Text(
-            widget.postData.postCaption,
-            maxLines: 2,
-            style: const TextStyle(fontSize: 16),
-          ),
-
-          const SizedBox(height: 20),
-
-          ClipRRect(
-            borderRadius: BorderRadius.circular(15),
-            child: Image.network(
-              widget.postData.postImageUrl,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-
-                return Container(
-                  height: 250,
-                  width: double.infinity,
-                  color: Colors.grey.shade100,
-                  child: const Center(child: CircularProgressIndicator()),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 250,
-                  width: double.infinity,
-                  color: Colors.grey.shade200,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.broken_image_outlined,
-                        size: 45,
-                        color: Colors.grey.shade500,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        "Image unavailable",
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildLikeButton(),
-
-              InkWell(
-                onTap: () {
-                  bottomSheet(context, widget.postData.id);
-                },
-                child: Row(
-                  children: [
-                    SvgPicture.asset(
-                      "assets/icons/message-circle.svg",
-                      width: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    const Text(
-                      "Comment",
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const Row(
-                children: [
-                  Icon(Icons.share, size: 20),
-                  SizedBox(width: 10),
-                  Text(
-                    "Share",
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-
-              const Icon(Icons.bookmark_add_outlined),
-            ],
-          ),
-
-          const SizedBox(height: 10),
         ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildPostHeader(),
+
+            _buildCaption(),
+
+            _buildPostImage(),
+
+            const SizedBox(height: 8),
+
+            _buildPostActions(),
+          ],
+        ),
       ),
     );
   }
@@ -458,19 +513,39 @@ class _PostWidgetState extends State<PostWidget> {
 
 // COMMENTS BOTTOM SHEET
 void bottomSheet(BuildContext context, String postId) async {
-  User userData = AuthServices().curruntUserData;
+  User? userData = AuthServices().curruntUserData;
+
+  if (userData == null) return;
 
   UserModel? realUser = await UserFirebaseServices().getUser(
     userId: userData.uid,
   );
+
+  if (!context.mounted || realUser == null) return;
+
   showModalBottomSheet(
     context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
     builder: (context) {
-      return CommentWidget(
-        currentUserId: userData.uid,
-        currentUserName: realUser!.name,
-        currentUserPhotoUrl: userData.photoURL!,
-        postId: postId,
+      return Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom,
+            ),
+            child: CommentWidget(
+              currentUserId: userData.uid,
+              currentUserName: realUser.name,
+              currentUserPhotoUrl: userData.photoURL ?? "",
+              postId: postId,
+            ),
+          ),
+        ),
       );
     },
   );
