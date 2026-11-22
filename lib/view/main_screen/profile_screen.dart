@@ -19,17 +19,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   int selectedTab = 0;
-
   int friendCount = 0;
-  Future<void> friendCountFunction() async {
-    final currentUser = FirebaseAuth.instance.currentUser;
-    int c = await UserFirebaseServices().getFriendCount(
-      currentUserId: currentUser!.uid,
-    );
-    setState(() {
-      friendCount = c;
-    });
-  }
 
   User currentUser = AuthServices().curruntUserData;
 
@@ -51,46 +41,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
     accountCreateDate: DateTime.now(),
   );
 
-  // USER POSTS PAGINATION
   final ScrollController _scrollController = ScrollController();
 
   List<PostModel> posts = [];
-
   DocumentSnapshot<Map<String, dynamic>>? lastDocument;
 
   bool isLoading = false;
   bool hasMore = true;
 
-  List<String> tabTitles = ["Posts", "Reels", "saved"];
+  final List<String> tabTitles = ["Posts", "Reels", "Saved"];
 
-  // GET USER DATA
+  // USER DATA
   Future<void> userDataGet() async {
-    final currentUser = FirebaseAuth.instance.currentUser;
-
-    if (currentUser == null) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
 
     try {
-      UserModel? userD = await UserFirebaseServices().getUser(
-        userId: currentUser.uid,
-      );
+      final data = await UserFirebaseServices().getUser(userId: user.uid);
 
-      if (!mounted || userD == null) return;
+      if (!mounted || data == null) return;
 
-      setState(() {
-        userData = userD;
-      });
+      setState(() => userData = data);
     } catch (e) {
-      print("Error getting user data: $e");
+      debugPrint("Error getting user data: $e");
     }
   }
 
-  // GET USER POSTS - PAGINATION
+  // FOLLOWER COUNT
+
+  Future<void> friendCountFunction() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final count = await UserFirebaseServices().getFriendCount(
+        currentUserId: user.uid,
+      );
+
+      if (!mounted) return;
+
+      setState(() => friendCount = count);
+    } catch (e) {
+      debugPrint("Error getting friend count: $e");
+    }
+  }
+
+  // USER POSTS PAGINATION
+
   Future<void> loadPosts() async {
     if (isLoading || !hasMore) return;
 
-    setState(() {
-      isLoading = true;
-    });
+    setState(() => isLoading = true);
 
     try {
       final result = await PostFirebaseServices().getPostsByUserId(
@@ -99,30 +100,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
 
       if (!mounted) return;
+
       setState(() {
         posts.addAll(result.posts);
-
         lastDocument = result.lastDocument;
-
         hasMore = result.hasMore;
       });
     } catch (e) {
-      print("Error loading profile posts: $e");
+      debugPrint("Error loading profile posts: $e");
     } finally {
       if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
+        setState(() => isLoading = false);
       }
     }
   }
 
-  // SCROLL LISTENER - LOAD NEXT PAGE
   void _onScroll() {
     if (!_scrollController.hasClients) return;
 
     if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200) {
+        _scrollController.position.maxScrollExtent - 300) {
       loadPosts();
     }
   }
@@ -133,11 +130,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     userDataGet();
     friendCountFunction();
-
-    // LOAD FIRST 20 POSTS
     loadPosts();
 
-    // LISTEN TO SCROLL
     _scrollController.addListener(_onScroll);
   }
 
@@ -145,366 +139,593 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isAnonymous = currentUser.isAnonymous;
+
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F8F7),
       body: SingleChildScrollView(
         controller: _scrollController,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: double.infinity,
-                  height: 180,
-                  decoration: BoxDecoration(
-                    image: DecorationImage(
-                      image: NetworkImage(
-                        currentUser.isAnonymous
-                            ? "https://th.bing.com/th/id/OIP.kUBnA1VrEWVcLTKA51HlkwHaHa?w=199&h=199&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
-                            : "https://images.unsplash.com/photo-1623631484725-fef26b75b402?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTR8fGNhbXB1c3xlbnwwfHwwfHx8MA%3D%3D",
-                      ),
-                      fit: currentUser.isAnonymous
-                          ? BoxFit.contain
-                          : BoxFit.cover,
-                    ),
-                  ),
-                ),
-
-                Positioned(
-                  bottom: -40,
-                  left: 15,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: currentUser.isAnonymous
-                          ? Border.all(color: Colors.black, width: 2)
-                          : Border.all(color: Colors.white, width: 3),
-                    ),
-                    child: CircleAvatar(
-                      radius: 40,
-                      backgroundImage: NetworkImage(
-                        currentUser.isAnonymous
-                            ? "https://th.bing.com/th/id/OIP.vmoycMUOmbcs0Vw-1iIdVAHaHa?w=176&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
-                            : userData.photoUrl.isEmpty
-                            ? "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTh8fHN0dWRlbnR8ZW58MHx8MHx8fDA%3D"
-                            : userData.photoUrl,
-                      ),
-                    ),
-                  ),
-                ),
-
-                Positioned(
-                  top: 50,
-                  right: 10,
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              SettingsScreen(userData: userData),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: 70,
-                      height: 45,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(blurRadius: 10, color: Colors.black),
-                        ],
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Center(child: Icon(Icons.settings)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            SizedBox(height: 50),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    currentUser.isAnonymous ? "Anonymous User" : userData.name,
-                    style: TextStyle(
-                      fontSize: 20,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  SizedBox(height: 5),
-
-                  Text(
-                    currentUser.isAnonymous
-                        ? "Anonymous Bio"
-                        : userData.bio.isEmpty
-                        ? "No data"
-                        : userData.bio,
-                    style: TextStyle(fontSize: 14, color: Colors.black54),
-                  ),
-
-                  SizedBox(height: 10),
-
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 18,
-                        color: Colors.black54,
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        "Homagama,Srilanka",
-                        style: TextStyle(fontSize: 13, color: Colors.black54),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 5),
-
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.school_outlined,
-                        size: 18,
-                        color: Colors.black54,
-                      ),
-                      SizedBox(width: 5),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "NSBM Green University,Srilanka",
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.black54,
-                            ),
-                          ),
-                          Text(
-                            "Faculty of computing",
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 25),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      profileStatItem(
-                        currentUser.isAnonymous ? "0" : posts.length.toString(),
-                        "Posts",
-                      ),
-                      profileStatItem(
-                        currentUser.isAnonymous ? "0" : friendCount.toString(),
-                        "Followers",
-                      ),
-                      profileStatItem(
-                        currentUser.isAnonymous
-                            ? "0"
-                            : userData.followingCount.toString(),
-                        "Following",
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 20),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const EditProfile(),
-                          ),
-                        );
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(
-                          color: AppColors.appDarkGreenColor,
-                          width: 1.5,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      child: Text(
-                        "Edit Profile",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.appDarkGreenColor,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 25),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: List.generate(tabTitles.length, (index) {
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            selectedTab = index;
-                          });
-                        },
-                        child: Column(
-                          children: [
-                            Text(
-                              tabTitles[index],
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: selectedTab == index
-                                    ? AppColors.appLightGreenColor
-                                    : Colors.black54,
-                              ),
-                            ),
-                            SizedBox(height: 5),
-                            Container(
-                              width: 50,
-                              height: 2,
-                              color: selectedTab == index
-                                  ? AppColors.appLightGreenColor
-                                  : Colors.transparent,
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ),
-                ],
-              ),
-            ),
-
-            Divider(height: 1, color: Colors.grey.shade300),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: _buildTabContent(),
-            ),
-
-            SizedBox(height: 20),
+            _buildProfileHeader(),
+            _buildProfileInformation(),
+            _buildStats(),
+            _buildEditButton(),
+            _buildTabs(),
+            _buildTabContent(),
+            const SizedBox(height: 30),
           ],
         ),
       ),
     );
   }
 
-  // BUILD TAB CONTENT
+  Widget _buildProfileHeader() {
+    final isAnonymous = currentUser.isAnonymous;
+
+    final coverImage = isAnonymous
+        ? "https://th.bing.com/th/id/OIP.kUBnA1VrEWVcLTKA51HlkwHaHa?w=199&h=199&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
+        : "https://images.unsplash.com/photo-1623631484725-fef26b75b402?w=1200&auto=format&fit=crop&q=80";
+
+    final profileImage = isAnonymous
+        ? "https://th.bing.com/th/id/OIP.vmoycMUOmbcs0Vw-1iIdVAHaHa?w=176&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
+        : userData.photoUrl.isEmpty
+        ? "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=80"
+        : userData.photoUrl;
+
+    return SizedBox(
+      height: 245,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // COVER
+          Container(
+            height: 210,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              image: DecorationImage(
+                image: NetworkImage(coverImage),
+                fit: isAnonymous ? BoxFit.contain : BoxFit.cover,
+              ),
+            ),
+          ),
+
+          // DARK GRADIENT
+          Container(
+            height: 210,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withOpacity(0.15),
+                  Colors.black.withOpacity(0.45),
+                ],
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: 48,
+            right: 18,
+            child: _iconButton(
+              icon: Icons.settings_outlined,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SettingsScreen(userData: userData),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          Positioned(
+            bottom: 0,
+            left: 20,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: CircleAvatar(
+                radius: 48,
+                backgroundColor: Colors.grey.shade200,
+                backgroundImage: NetworkImage(profileImage),
+              ),
+            ),
+          ),
+
+          // ONLINE / PROFILE DECORATION
+          Positioned(
+            left: 91,
+            bottom: 8,
+            child: Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                color: AppColors.appLightGreenColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 3),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // PROFILE INFORMATION
+  Widget _buildProfileInformation() {
+    final isAnonymous = currentUser.isAnonymous;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // NAME
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  isAnonymous ? "Anonymous User" : userData.name,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    color: Color(0xFF18241E),
+                  ),
+                ),
+              ),
+              if (!isAnonymous && userData.isUserVerified) ...[
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.verified_rounded,
+                  size: 21,
+                  color: AppColors.appLightGreenColor,
+                ),
+              ],
+            ],
+          ),
+
+          const SizedBox(height: 8),
+
+          // BIO
+          Text(
+            isAnonymous
+                ? "Anonymous Bio"
+                : userData.bio.isEmpty
+                ? "Add something about yourself ✨"
+                : userData.bio,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.5,
+              color: Colors.grey.shade700,
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          // LOCATION
+          _profileInfoRow(
+            icon: Icons.location_on_outlined,
+            text: "Homagama, Sri Lanka",
+          ),
+
+          const SizedBox(height: 8),
+
+          // UNIVERSITY
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.school_outlined,
+                size: 19,
+                color: Colors.grey.shade600,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "NSBM Green University, Sri Lanka",
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF343D38),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      "Faculty of Computing",
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileInfoRow({required IconData icon, required String text}) {
+    return Row(
+      children: [
+        Icon(icon, size: 19, color: Colors.grey.shade600),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // PROFILE STATISTICS
+  Widget _buildStats() {
+    final isAnonymous = currentUser.isAnonymous;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 22, 18, 0),
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.025),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _statItem(
+              isAnonymous ? "0" : posts.length.toString(),
+              "Posts",
+            ),
+          ),
+          _statDivider(),
+          Expanded(
+            child: _statItem(
+              isAnonymous ? "0" : friendCount.toString(),
+              "Followers",
+            ),
+          ),
+          _statDivider(),
+          Expanded(
+            child: _statItem(
+              isAnonymous ? "0" : userData.followingCount.toString(),
+              "Following",
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statItem(String count, String label) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          count,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF17241C),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _statDivider() {
+    return Container(height: 35, width: 1, color: Colors.grey.shade200);
+  }
+
+  // EDIT PROFILE BUTTON
+  Widget _buildEditButton() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+      child: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: ElevatedButton(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EditProfile()),
+            );
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.appDarkGreenColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.edit_outlined, size: 18),
+              SizedBox(width: 8),
+              Text(
+                "Edit Profile",
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // PROFILE TABS
+  Widget _buildTabs() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 18),
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: List.generate(tabTitles.length, (index) {
+          final isSelected = selectedTab == index;
+
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() => selectedTab = index);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(11),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : [],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      index == 0
+                          ? Icons.grid_view_rounded
+                          : index == 1
+                          ? Icons.play_circle_outline_rounded
+                          : Icons.bookmark_border_rounded,
+                      size: 17,
+                      color: isSelected
+                          ? AppColors.appDarkGreenColor
+                          : Colors.grey.shade600,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      tabTitles[index],
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: isSelected
+                            ? AppColors.appDarkGreenColor
+                            : Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  // TAB CONTENT
   Widget _buildTabContent() {
     if (selectedTab == 0) {
-      // FIRST LOADING
       if (posts.isEmpty && isLoading) {
         return const Padding(
-          padding: EdgeInsets.all(30),
+          padding: EdgeInsets.all(45),
           child: Center(child: CircularProgressIndicator()),
         );
       }
 
-      // NO POSTS
       if (posts.isEmpty) {
-        return SizedBox(
-          height: 200,
-          child: Center(
-            child: Text(
-              "No posts yet",
-              style: TextStyle(fontSize: 16, color: Colors.black38),
-            ),
-          ),
+        return _emptyState(
+          icon: Icons.photo_library_outlined,
+          title: "No posts yet",
+          description: "Your posts will appear here when you share something.",
         );
       }
 
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 5,
-          mainAxisSpacing: 3,
-        ),
-        itemCount: posts.length + (isLoading ? 1 : 0),
-        itemBuilder: (context, index) {
-          // LOADING INDICATOR AT GRID BOTTOM
-          if (index == posts.length) {
-            return const Center(child: CircularProgressIndicator());
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          int crossAxisCount = 3;
+
+          if (constraints.maxWidth >= 900) {
+            crossAxisCount = 5;
+          } else if (constraints.maxWidth >= 600) {
+            crossAxisCount = 4;
           }
 
-          final post = posts[index];
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 12),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: 5,
+              mainAxisSpacing: 5,
+              childAspectRatio: 0.88,
+            ),
+            itemCount: posts.length + (isLoading ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == posts.length) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: post.postImageUrl.isNotEmpty
-                ? Image.network(
-                    post.postImageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: Colors.grey.shade200,
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.grey,
-                        ),
-                      );
-                    },
-                  )
-                : Container(
-                    color: Colors.grey.shade200,
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
-                      color: Colors.grey,
-                    ),
-                  ),
+              final post = posts[index];
+
+              return _postGridItem(post);
+            },
           );
         },
       );
     }
 
-    return SizedBox(
-      height: 200,
-      child: Center(
-        child: Text(
-          "No ${tabTitles[selectedTab].toLowerCase()} yet",
-          style: TextStyle(fontSize: 16, color: Colors.black38),
+    return _emptyState(
+      icon: selectedTab == 1
+          ? Icons.video_library_outlined
+          : Icons.bookmark_border_rounded,
+      title: selectedTab == 1 ? "No reels yet" : "No saved posts",
+      description: selectedTab == 1
+          ? "Your reels will appear here."
+          : "Posts you save will be shown here.",
+    );
+  }
+
+  // POST GRID ITEM
+  Widget _postGridItem(PostModel post) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        color: Colors.grey.shade100,
+        child: post.postImageUrl.isNotEmpty
+            ? Image.network(
+                post.postImageUrl,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+
+                  return Container(
+                    color: Colors.grey.shade100,
+                    child: const Center(
+                      child: SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Icon(
+                    Icons.image_not_supported_outlined,
+                    color: Colors.grey.shade400,
+                    size: 30,
+                  );
+                },
+              )
+            : Icon(Icons.image_outlined, color: Colors.grey.shade400, size: 30),
+      ),
+    );
+  }
+
+  // EMPTY STATE
+  Widget _emptyState({
+    required IconData icon,
+    required String title,
+    required String description,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 50, horizontal: 25),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.appLightGreenColor.withOpacity(0.10),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 32, color: AppColors.appDarkGreenColor),
+          ),
+          const SizedBox(height: 15),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF26332A),
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.5,
+              color: Colors.grey.shade600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // SMALL ICON BUTTON
+  Widget _iconButton({required IconData icon, required VoidCallback onTap}) {
+    return Material(
+      color: Colors.white.withOpacity(0.95),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Icon(icon, size: 21, color: const Color(0xFF23352A)),
         ),
       ),
     );
   }
-}
-
-// PROFILE STAT ITEM
-Widget profileStatItem(String count, String label) {
-  return Column(
-    children: [
-      Text(count, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-      SizedBox(height: 3),
-      Text(label, style: TextStyle(fontSize: 14, color: Colors.black54)),
-    ],
-  );
 }

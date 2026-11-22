@@ -158,7 +158,7 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
 
               Container(
-                height: height * 0.9,
+                height: height * 1,
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 30),
                 decoration: BoxDecoration(

@@ -27,169 +27,176 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Image.asset("assets/images/loginback.png", fit: BoxFit.cover),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(
-                    width: MediaQuery.of(context).size.width * 1,
-                    height: MediaQuery.of(context).size.height * 0.21,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xff004730), Color(0xff005c32)],
+      body: SingleChildScrollView(
+        child: Stack(
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                Image.asset("assets/images/loginback.png", fit: BoxFit.cover),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Container(
+                      width: MediaQuery.of(context).size.width * 1,
+                      height: MediaQuery.of(context).size.height * 0.21,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xff004730), Color(0xff005c32)],
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Positioned(
-            bottom: 20,
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width * 1,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: MediaQuery.of(context).size.width * 0.95,
-                    height: 460,
-                    padding: EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: Colors.white, width: 2),
-                        left: BorderSide(color: Colors.white, width: 2),
+                  ],
+                ),
+              ],
+            ),
+            Positioned(
+              bottom: MediaQuery.of(context).size.height * 0.053,
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width * 1,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: MediaQuery.of(context).size.width * 0.95,
+                      height: 460,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 10,
                       ),
-                      color: Color.fromARGB(255, 239, 241, 242),
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Image.asset("assets/images/Logo.png", width: 55),
-                        SizedBox(height: 10),
-                        Text(
-                          "Your Campus. Your Community.",
-                          style: GoogleFonts.lobster(
-                            fontSize: 30,
-                            fontWeight: FontWeight.normal,
-                          ),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: Colors.white, width: 2),
+                          left: BorderSide(color: Colors.white, width: 2),
                         ),
-                        SizedBox(height: 5),
-                        Text(
-                          "Connect with students, discover opportunities, and grow together—anytime, anywhere.",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black54,
+                        color: Color.fromARGB(255, 239, 241, 242),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Image.asset("assets/images/Logo.png", width: 55),
+                          SizedBox(height: 10),
+                          Text(
+                            "Your Campus. Your Community.",
+                            style: GoogleFonts.lobster(
+                              fontSize: 30,
+                              fontWeight: FontWeight.normal,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 20),
-                        InkWell(
-                          onTap: () async {
-                            try {
-                              setState(() {
-                                anonymousLoading = true;
-                              });
-                              await AuthServices().anonymousUserCreate(
-                                context: context,
-                              );
-                            } catch (error) {
-                              print(error);
-                            } finally {
-                              setState(() {
-                                anonymousLoading = true;
-                              });
-                            }
-                          },
-                          child: buttonWidget(
-                            isLoading: anonymousLoading,
-                            imageUrl: "assets/icons/anonymous icon.svg",
-                            text: "Continue with Guest ",
-                            isBlack: true,
-                            color: Colors.white,
+                          SizedBox(height: 5),
+                          Text(
+                            "Connect with students, discover opportunities, and grow together—anytime, anywhere.",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black54,
+                            ),
                           ),
-                        ),
-
-                        InkWell(
-                          onTap: () async {
-                            try {
-                              setState(() {
-                                googleLoading = true;
-                              });
-                              await AuthServices().googleSignInMethord(context);
-                              User user = AuthServices().curruntUserData;
-                              UserModel userD = UserModel(
-                                userId: user.uid,
-                                name: user.displayName ?? "No Name",
-                                university: "",
-                                photoUrl: user.photoURL!,
-                                bio: "",
-                                followersCount: 0,
-                                postCount: 0,
-                                followingCount: 0,
-                                savedPost: [],
-                                backgroundImageUrl: "",
-                                userEmail: user.email ?? "No Email",
-                                savedJobs: [],
-                                userFriends: [],
-                                isUserVerified: true,
-                                accountCreateDate: DateTime.now(),
-                              );
-                              await saveUserData(userData: userD);
-
-                              //navigate
-                              if (context.mounted) {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => AuthWrapper(),
-                                  ),
+                          SizedBox(height: 20),
+                          InkWell(
+                            onTap: () async {
+                              try {
+                                setState(() {
+                                  anonymousLoading = true;
+                                });
+                                await AuthServices().anonymousUserCreate(
+                                  context: context,
                                 );
+                              } catch (error) {
+                                print(error);
+                              } finally {
+                                setState(() {
+                                  anonymousLoading = true;
+                                });
                               }
-                            } catch (error) {
-                              print(error);
-                            } finally {
-                              setState(() {
-                                googleLoading = false;
-                              });
-                            }
-                          },
-                          child: buttonWidget(
-                            isLoading: googleLoading,
-                            imageUrl: "assets/icons/google-icon.svg",
-                            text: "Continue with Google",
-                            isBlack: false,
+                            },
+                            child: buttonWidget(
+                              isLoading: anonymousLoading,
+                              imageUrl: "assets/icons/anonymous icon.svg",
+                              text: "Continue with Guest ",
+                              isBlack: true,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => SignInScreen(),
-                              ),
-                            );
-                          },
-                          child: buttonWidget(
-                            isLoading: false,
-                            imageUrl: "assets/icons/mail.svg",
-                            text: "Continue with Email ",
-                            isBlack: false,
+
+                          InkWell(
+                            onTap: () async {
+                              try {
+                                setState(() {
+                                  googleLoading = true;
+                                });
+                                await AuthServices().googleSignInMethord(
+                                  context,
+                                );
+                                User user = AuthServices().curruntUserData;
+                                UserModel userD = UserModel(
+                                  userId: user.uid,
+                                  name: user.displayName ?? "No Name",
+                                  university: "",
+                                  photoUrl: user.photoURL!,
+                                  bio: "",
+                                  followersCount: 0,
+                                  postCount: 0,
+                                  followingCount: 0,
+                                  savedPost: [],
+                                  backgroundImageUrl: "",
+                                  userEmail: user.email ?? "No Email",
+                                  savedJobs: [],
+                                  userFriends: [],
+                                  isUserVerified: true,
+                                  accountCreateDate: DateTime.now(),
+                                );
+                                await saveUserData(userData: userD);
+
+                                //navigate
+                                if (context.mounted) {
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => AuthWrapper(),
+                                    ),
+                                  );
+                                }
+                              } catch (error) {
+                                print(error);
+                              } finally {
+                                setState(() {
+                                  googleLoading = false;
+                                });
+                              }
+                            },
+                            child: buttonWidget(
+                              isLoading: googleLoading,
+                              imageUrl: "assets/icons/google-icon.svg",
+                              text: "Continue with Google",
+                              isBlack: false,
+                            ),
                           ),
-                        ),
-                      ],
+                          InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SignInScreen(),
+                                ),
+                              );
+                            },
+                            child: buttonWidget(
+                              isLoading: false,
+                              imageUrl: "assets/icons/mail.svg",
+                              text: "Continue with Email ",
+                              isBlack: false,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
