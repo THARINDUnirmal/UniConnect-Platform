@@ -137,7 +137,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         },
                         selected: index == 3 ? true : false,
                         text: "Game",
-                        iconUrl: "assets/icons/file-text.svg",
+                        iconUrl: "assets/icons/gamepad.svg",
                       ),
                       filterWidget(
                         onTap: () {

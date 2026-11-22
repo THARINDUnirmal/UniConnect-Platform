@@ -288,11 +288,23 @@ class _PostWidgetState extends State<PostWidget> {
                     children: [
                       SizedBox(
                         width: MediaQuery.of(context).size.width * 0.3,
-                        child: Text(
-                          widget.postData.postAddUserName,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextTheme.of(context).bodyMedium!
-                              .copyWith(fontWeight: FontWeight.bold),
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => OtherUserProfileScreen(
+                                  userId: widget.postData.postAddUserId,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            widget.postData.postAddUserName,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextTheme.of(context).bodyMedium!
+                                .copyWith(fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ),
 
