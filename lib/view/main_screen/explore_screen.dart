@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:uniconnect_platform/view/single_screens/group_screen.dart';
+import 'package:uniconnect_platform/view/message/chat_list_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/jobs_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/events_screen.dart';
 import 'package:uniconnect_platform/view/game/uniconnect_learn_play.dart';
@@ -29,7 +29,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     switch (selectedIndex) {
       case 1:
-        page = GroupScreen();
+        page = ChatListScreen();
         break;
       case 2:
         page = JobsScreen();

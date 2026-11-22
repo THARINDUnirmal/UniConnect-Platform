@@ -1,310 +1,311 @@
-// import 'package:cloud_firestore/cloud_firestore.dart';
-// import 'package:uniconnect_platform/models/chat_model.dart';
-
-// class ChatService {
-//   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-
-//   // 1. Add Message
-//   Future<void> addMessage(ChatModel chat) async {
-//     DocumentReference docRef = await _firestore
-//         .collection('messages')
-//         .add(chat.toJson());
-
-//     await docRef.update({'id': docRef.id});
-//   }
-
-//   // 2. Delete Message
-//   Future<void> deleteMessage(String messageId) async {
-//     await _firestore.collection('messages').doc(messageId).delete();
-//   }
-
-//   // 3. Get All Messages Between Two Users
-//   Stream<List<ChatModel>> getAllMessages(String senderId, String receiverId) {
-//     return _firestore
-//         .collection('messages')
-//         .where('senderId', isEqualTo: senderId)
-//         .snapshots()
-//         .map((snapshot) {
-//           return snapshot.docs
-//               .map((doc) => ChatModel.fromJson(doc.data()))
-//               .toList();
-//         });
-//   }
-// }
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-class ChatService {
-  ChatService._();
+import 'package:uniconnect_platform/models/user_model.dart';
 
-  static final ChatService instance = ChatService._();
+class ChatFirebaseServices {
+  ChatFirebaseServices._();
+
+  static final ChatFirebaseServices instance = ChatFirebaseServices._();
 
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  String get currentUserId {
-    final user = _auth.currentUser;
-    if (user == null) throw Exception('User not logged in');
-    return user.uid;
-  }
+  CollectionReference<Map<String, dynamic>> get _users =>
+      _db.collection('users');
 
   CollectionReference<Map<String, dynamic>> get _chats =>
       _db.collection('chats');
 
-  CollectionReference<Map<String, dynamic>> get _conversations =>
-      _db.collection('conversations');
-
-  // ---------------------------------------------------------
-  // PRIVATE CHAT ID
-  // ---------------------------------------------------------
-
-  String createSingleChatId(String user1, String user2) {
-    final ids = [user1, user2]..sort();
-    return ids.join('_');
+  String get currentUserId {
+    final user = _auth.currentUser;
+    if (user == null) throw Exception('Please login first.');
+    return user.uid;
   }
 
-  // ---------------------------------------------------------
-  // CREATE SINGLE CHAT
-  // ---------------------------------------------------------
+  // Deterministic ID: both users always open the same conversation.
+  String chatIdFor(String first, String second) {
+    final ids = [first, second]..sort();
+    return '${ids[0]}_${ids[1]}';
+  }
 
-  Future<String> createSingleChat(String friendId) async {
-    final uid = currentUserId;
+  // FOLLOWING USERS ONLY
+  Stream<List<UserModel>> followingUsersStream() {
+    return _users.doc(currentUserId).snapshots().asyncMap((snapshot) async {
+      if (!snapshot.exists) return <UserModel>[];
 
-    if (uid == friendId) {
-      throw Exception('You cannot chat with yourself');
+      final following = List<String>.from(snapshot.data()?['following'] ?? [])
+          .where((id) => id.isNotEmpty && id != currentUserId)
+          .toList();
+
+      if (following.isEmpty) return <UserModel>[];
+
+      final users = <UserModel>[];
+
+      // Firestore whereIn supports up to 30 values per query.
+      for (var i = 0; i < following.length; i += 30) {
+        final ids = following.skip(i).take(30).toList();
+
+        final result = await _users
+            .where(FieldPath.documentId, whereIn: ids)
+            .get();
+
+        users.addAll(
+          result.docs.map(
+            (doc) => UserModel.fromJson({...doc.data(), 'userId': doc.id}),
+          ),
+        );
+      }
+
+      // Preserve the following list order.
+      final byId = {for (final user in users) user.userId: user};
+
+      return following
+          .where((id) => byId.containsKey(id))
+          .map((id) => byId[id]!)
+          .toList();
+    });
+  }
+
+  // CHECK BLOCK STATUS IN BOTH DIRECTIONS
+  Future<bool> isBlocked(String otherUserId) async {
+    final me = currentUserId;
+
+    final myBlock = await _users
+        .doc(me)
+        .collection('blockedUsers')
+        .doc(otherUserId)
+        .get();
+
+    final theirBlock = await _users
+        .doc(otherUserId)
+        .collection('blockedUsers')
+        .doc(me)
+        .get();
+
+    return myBlock.exists || theirBlock.exists;
+  }
+
+  Stream<bool> blockedStatusStream(String otherUserId) {
+    return _users
+        .doc(currentUserId)
+        .collection('blockedUsers')
+        .doc(otherUserId)
+        .snapshots()
+        .asyncMap((snapshot) async {
+          if (snapshot.exists) return true;
+
+          final reverse = await _users
+              .doc(otherUserId)
+              .collection('blockedUsers')
+              .doc(currentUserId)
+              .get();
+
+          return reverse.exists;
+        });
+  }
+
+  Future<void> blockUser(String otherUserId) async {
+    if (otherUserId == currentUserId) {
+      throw Exception('You cannot block yourself.');
     }
 
-    final chatId = createSingleChatId(uid, friendId);
-
-    final chatData = {
-      'chatId': chatId,
-      'type': 'single',
-      'members': [uid, friendId],
-      'lastMessage': '',
-      'lastMessageSenderId': '',
-      'updatedAt': FieldValue.serverTimestamp(),
-      'createdAt': FieldValue.serverTimestamp(),
-    };
-
-    final batch = _db.batch();
-
-    batch.set(
-      _chats.doc(uid).collection('single_chats').doc(chatId),
-      chatData,
-      SetOptions(merge: true),
-    );
-
-    batch.set(
-      _chats.doc(friendId).collection('single_chats').doc(chatId),
-      chatData,
-      SetOptions(merge: true),
-    );
-
-    batch.set(_conversations.doc(chatId), {
-      'chatId': chatId,
-      'type': 'single',
-      'members': [uid, friendId],
-      'createdAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-
-    await batch.commit();
-
-    return chatId;
-  }
-
-  // ---------------------------------------------------------
-  // CREATE GROUP CHAT
-  // ---------------------------------------------------------
-
-  Future<String> createGroupChat({
-    required String groupName,
-    required List<String> memberIds,
-  }) async {
-    final uid = currentUserId;
-
-    final members = {
-      uid,
-      ...memberIds.where((id) => id.trim().isNotEmpty),
-    }.toList();
-
-    if (members.length < 2) {
-      throw Exception('A group needs at least two members');
-    }
-
-    final groupRef = _conversations.doc();
-    final groupId = groupRef.id;
-
-    final groupData = {
-      'chatId': groupId,
-      'type': 'group',
-      'groupName': groupName.trim(),
-      'members': members,
-      'createdBy': uid,
-      'lastMessage': '',
-      'lastMessageSenderId': '',
-      'updatedAt': FieldValue.serverTimestamp(),
-      'createdAt': FieldValue.serverTimestamp(),
-    };
-
-    final batch = _db.batch();
-
-    batch.set(groupRef, groupData);
-
-    for (final memberId in members) {
-      batch.set(
-        _chats.doc(memberId).collection('group_chats').doc(groupId),
-        groupData,
-      );
-    }
-
-    await batch.commit();
-
-    return groupId;
-  }
-
-  // ---------------------------------------------------------
-  // GET SINGLE CHAT INBOX
-  // ---------------------------------------------------------
-
-  Stream<QuerySnapshot<Map<String, dynamic>>> getSingleChats() {
-    return _chats
+    await _users
         .doc(currentUserId)
-        .collection('single_chats')
-        .orderBy('updatedAt', descending: true)
-        .snapshots();
+        .collection('blockedUsers')
+        .doc(otherUserId)
+        .set({
+          'userId': otherUserId,
+          'blockedAt': FieldValue.serverTimestamp(),
+        });
   }
 
-  // ---------------------------------------------------------
-  // GET GROUP CHAT INBOX
-  // ---------------------------------------------------------
-
-  Stream<QuerySnapshot<Map<String, dynamic>>> getGroupChats() {
-    return _chats
+  Future<void> unblockUser(String otherUserId) async {
+    await _users
         .doc(currentUserId)
-        .collection('group_chats')
-        .orderBy('updatedAt', descending: true)
-        .snapshots();
-  }
-
-  // ---------------------------------------------------------
-  // GET CHAT MESSAGES
-  // ---------------------------------------------------------
-
-  Stream<QuerySnapshot<Map<String, dynamic>>> getMessages(String chatId) {
-    return _conversations
-        .doc(chatId)
-        .collection('messages')
-        .orderBy('createdAt', descending: false)
-        .snapshots();
-  }
-
-  // ---------------------------------------------------------
-  // SEND MESSAGE
-  // ---------------------------------------------------------
-
-  Future<void> sendMessage({
-    required String chatId,
-    required String text,
-    required List<String> members,
-    required bool isGroup,
-  }) async {
-    final uid = currentUserId;
-    final trimmedText = text.trim();
-
-    if (trimmedText.isEmpty) return;
-
-    final conversationRef = _conversations.doc(chatId);
-    final messageRef = conversationRef.collection('messages').doc();
-
-    final message = {
-      'messageId': messageRef.id,
-      'senderId': uid,
-      'text': trimmedText,
-      'type': 'text',
-      'createdAt': FieldValue.serverTimestamp(),
-    };
-
-    final batch = _db.batch();
-
-    batch.set(messageRef, message);
-
-    batch.set(conversationRef, {
-      'lastMessage': trimmedText,
-      'lastMessageSenderId': uid,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-
-    for (final memberId in members) {
-      final inboxRef = _chats
-          .doc(memberId)
-          .collection(isGroup ? 'group_chats' : 'single_chats')
-          .doc(chatId);
-
-      batch.set(inboxRef, {
-        'chatId': chatId,
-        "lastMessage": trimmedText,
-        "lastMessageSenderId": uid,
-        "updatedAt": FieldValue.serverTimestamp(),
-        if (memberId != uid) "unreadCount": FieldValue.increment(1),
-        if (memberId == uid) "unreadCount": 0,
-      }, SetOptions(merge: true));
-    }
-
-    await batch.commit();
-  }
-
-  // ---------------------------------------------------------
-  // RESET UNREAD COUNT
-  // ---------------------------------------------------------
-
-  Future<void> markChatRead({
-    required String chatId,
-    required bool isGroup,
-  }) async {
-    await _chats
-        .doc(currentUserId)
-        .collection(isGroup ? 'group_chats' : 'single_chats')
-        .doc(chatId)
-        .set({'unreadCount': 0}, SetOptions(merge: true));
-  }
-
-  // ---------------------------------------------------------
-  // DELETE CHAT FROM MY INBOX
-  // ---------------------------------------------------------
-
-  Future<void> deleteChat({
-    required String chatId,
-    required bool isGroup,
-  }) async {
-    await _chats
-        .doc(currentUserId)
-        .collection(isGroup ? 'group_chats' : 'single_chats')
-        .doc(chatId)
+        .collection('blockedUsers')
+        .doc(otherUserId)
         .delete();
   }
 
-  // ---------------------------------------------------------
-  // DELETE A MESSAGE
-  // ---------------------------------------------------------
+  // CREATE OR GET PRIVATE CHAT
+  Future<String> createOrGetChat(UserModel friend) async {
+    final me = currentUserId;
 
+    if (me == friend.userId) {
+      throw Exception('You cannot chat with yourself.');
+    }
+
+    final currentUserDoc = await _users.doc(me).get();
+
+    if (!currentUserDoc.exists) {
+      throw Exception('Your account was not found.');
+    }
+
+    final following = List<String>.from(
+      currentUserDoc.data()?['following'] ?? [],
+    );
+
+    if (!following.contains(friend.userId)) {
+      throw Exception('You can only chat with users you follow.');
+    }
+
+    if (await isBlocked(friend.userId)) {
+      throw Exception('This conversation is unavailable.');
+    }
+
+    final id = chatIdFor(me, friend.userId);
+    final chatRef = _chats.doc(id);
+
+    final myData = currentUserDoc.data() ?? {};
+    final myName = (myData['name'] ?? 'User').toString();
+    final myPhoto = (myData['photoUrl'] ?? '').toString();
+
+    await _db.runTransaction((transaction) async {
+      final existing = await transaction.get(chatRef);
+
+      if (!existing.exists) {
+        transaction.set(chatRef, {
+          'chatId': id,
+          'members': [me, friend.userId],
+          'memberNames': {me: myName, friend.userId: friend.name},
+          'memberPhotos': {me: myPhoto, friend.userId: friend.photoUrl},
+          'lastMessage': '',
+          'lastSenderId': '',
+          'lastMessageTime': FieldValue.serverTimestamp(),
+          'unreadCounts': {me: 0, friend.userId: 0},
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        final members = List<String>.from(existing.data()?['members'] ?? []);
+
+        if (!members.contains(me) || !members.contains(friend.userId)) {
+          throw Exception('Invalid conversation.');
+        }
+      }
+    });
+
+    return id;
+  }
+
+  // CHAT DOCUMENT STREAM
+  Stream<DocumentSnapshot<Map<String, dynamic>>> chatStream(String chatId) {
+    return _chats.doc(chatId).snapshots();
+  }
+
+  // MESSAGES STREAM
+  Stream<QuerySnapshot<Map<String, dynamic>>> messagesStream(String chatId) {
+    return _chats
+        .doc(chatId)
+        .collection('messages')
+        .orderBy('timestamp', descending: false)
+        .snapshots();
+  }
+
+  // SEND MESSAGE
+  Future<void> sendMessage({
+    required String chatId,
+    required String receiverId,
+    required String text,
+  }) async {
+    final message = text.trim();
+
+    if (message.isEmpty) return;
+
+    final me = currentUserId;
+    final chatRef = _chats.doc(chatId);
+
+    if (await isBlocked(receiverId)) {
+      throw Exception('You cannot message this user.');
+    }
+
+    final myUser = await _users.doc(me).get();
+
+    final following = List<String>.from(myUser.data()?['following'] ?? []);
+
+    if (!following.contains(receiverId)) {
+      throw Exception('You must follow this user to send messages.');
+    }
+
+    await _db.runTransaction((transaction) async {
+      final chatSnapshot = await transaction.get(chatRef);
+
+      if (!chatSnapshot.exists) {
+        throw Exception('Conversation not found.');
+      }
+
+      final members = List<String>.from(chatSnapshot.data()?['members'] ?? []);
+
+      if (!members.contains(me) || !members.contains(receiverId)) {
+        throw Exception('You are not a member of this conversation.');
+      }
+
+      final messageRef = chatRef.collection('messages').doc();
+
+      transaction.set(messageRef, {
+        'senderId': me,
+        'text': message,
+        'timestamp': FieldValue.serverTimestamp(),
+        'isDeleted': false,
+      });
+
+      transaction.update(chatRef, {
+        'lastMessage': message,
+        'lastSenderId': me,
+        'lastMessageTime': FieldValue.serverTimestamp(),
+        'unreadCounts.$receiverId': FieldValue.increment(1),
+      });
+    });
+  }
+
+  // MARK AS READ
+  Future<void> markAsRead(String chatId) async {
+    await _chats.doc(chatId).update({'unreadCounts.$currentUserId': 0});
+  }
+
+  // DELETE MESSAGE FOR EVERYONE (sender only)
   Future<void> deleteMessage({
     required String chatId,
     required String messageId,
   }) async {
-    await _conversations
-        .doc(chatId)
-        .collection('messages')
-        .doc(messageId)
-        .delete();
+    final ref = _chats.doc(chatId).collection('messages').doc(messageId);
+
+    final doc = await ref.get();
+
+    if (!doc.exists) return;
+
+    if (doc.data()?['senderId'] != currentUserId) {
+      throw Exception('You can only delete your own messages.');
+    }
+
+    await ref.update({'text': 'This message was deleted', 'isDeleted': true});
   }
 
-  // ---------------------------------------------------------
-  // GET CONVERSATION DETAILS
-  // ---------------------------------------------------------
+  // DELETE CHAT FOR CURRENT USER
+  // This hides the conversation from this user's inbox without
+  // deleting the other user's conversation.
+  Future<void> deleteChatForMe(String chatId) async {
+    await _users.doc(currentUserId).collection('hiddenChats').doc(chatId).set({
+      'hidden': true,
+      'hiddenAt': FieldValue.serverTimestamp(),
+    });
+  }
 
-  Future<Map<String, dynamic>?> getConversation(String chatId) async {
-    final snapshot = await _conversations.doc(chatId).get();
-    return snapshot.data();
+  Future<bool> isChatHidden(String chatId) async {
+    final doc = await _users
+        .doc(currentUserId)
+        .collection('hiddenChats')
+        .doc(chatId)
+        .get();
+
+    return doc.exists;
+  }
+
+  Future<void> unhideChat(String chatId) async {
+    await _users
+        .doc(currentUserId)
+        .collection('hiddenChats')
+        .doc(chatId)
+        .delete();
   }
 }
