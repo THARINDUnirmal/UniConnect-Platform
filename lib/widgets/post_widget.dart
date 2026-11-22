@@ -185,33 +185,40 @@ class _PostWidgetState extends State<PostWidget> {
         // NOT FRIEND - SHOW BUTTON
         return InkWell(
           onTap: _isAddingFriend ? null : _addFriend,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_isAddingFriend)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                const Icon(
-                  Icons.person_add_alt_1,
-                  size: 16,
-                  color: Colors.green,
-                ),
+          child: Container(
+            padding: EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: Colors.green.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(5),
+            ),
 
-              const SizedBox(width: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_isAddingFriend)
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  const Icon(
+                    Icons.person_add_alt_1,
+                    size: 16,
+                    color: Colors.green,
+                  ),
 
-              Text(
-                _isAddingFriend ? "Adding..." : "Add Friend +",
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Colors.green,
-                  fontWeight: FontWeight.w600,
+                const SizedBox(width: 4),
+
+                Text(
+                  _isAddingFriend ? "Adding..." : "Add Friend",
+                  style: TextTheme.of(context).bodySmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.green,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -284,14 +291,12 @@ class _PostWidgetState extends State<PostWidget> {
                         child: Text(
                           widget.postData.postAddUserName,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextTheme.of(context).bodyMedium!
+                              .copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
 
-                      const SizedBox(width: 13),
+                      const SizedBox(width: 10),
 
                       // ADD FRIEND BUTTON
                       _buildAddFriendButton(),

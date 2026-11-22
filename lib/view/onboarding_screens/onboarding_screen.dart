@@ -54,7 +54,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   Image.asset(indexData["Image"].toString()),
                   Container(
                     width: width * 1,
-                    height: height * 0.8,
+                    height: height * 0.82,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [

@@ -37,67 +37,69 @@ class SplashScreen extends StatelessWidget {
             bottom: 50,
             child: SizedBox(
               width: width * 1,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    textAlign: TextAlign.center,
-                    "More Than a Campus\nIt’s a Community",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      textAlign: TextAlign.center,
+                      "More Than a Campus\nIt’s a Community",
+                      style: TextTheme.of(context).headlineLarge!.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 20),
-                  Text(
-                    textAlign: TextAlign.center,
-                    "Connect with the people around you, discover new experiences, and make every part of your university journey more meaningful.",
-                    style: TextStyle(
-                      color: Colors.white,
+                    SizedBox(height: 20),
+                    Text(
+                      textAlign: TextAlign.center,
+                      "Connect with the people around you, discover new experiences, and make every part of your university journey more meaningful.",
+                      style: TextStyle(
+                        color: Colors.white,
 
-                      fontWeight: FontWeight.normal,
+                        fontWeight: FontWeight.normal,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 30),
-                  InkWell(
-                    onTap: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => OnboardingScreen(),
-                        ),
-                      );
-                    },
-                    child: SizedBox(
-                      width: width * 0.8,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => OnboardingScreen(),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: width * 0.2,
-                            vertical: height * 0.015,
+                    SizedBox(height: 30),
+                    InkWell(
+                      onTap: () {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => OnboardingScreen(),
                           ),
-                        ),
-                        child: Text(
-                          "Get Started",
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                        );
+                      },
+                      child: SizedBox(
+                        width: width * 0.8,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => OnboardingScreen(),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: width * 0.2,
+                              vertical: height * 0.015,
+                            ),
+                          ),
+                          child: Text(
+                            "Get Started",
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
