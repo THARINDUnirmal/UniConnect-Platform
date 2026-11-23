@@ -9,6 +9,7 @@ import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_se
 import 'package:uniconnect_platform/services/firebase/firestore/comment_firebase_services.dart';
 import 'package:uniconnect_platform/view/single_screens/other_user_profile_screen.dart';
 import 'package:uniconnect_platform/widgets/comment_widget.dart';
+import 'package:uniconnect_platform/widgets/report_bottom_sheet.dart';
 
 class PostWidget extends StatefulWidget {
   final PostModel postData;
@@ -339,13 +340,6 @@ class _PostWidgetState extends State<PostWidget> {
     );
   }
 
-  // REPORT POST
-  void reportPost() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text("Post reported successfully")));
-  }
-
   // POST HEADER
   Widget _buildPostHeader() {
     return Row(
@@ -431,7 +425,7 @@ class _PostWidgetState extends State<PostWidget> {
           ),
           onSelected: (value) {
             if (value == 'report') {
-              reportPost();
+              ReportBottomSheet.show(context, widget.postData);
             }
           },
           itemBuilder: (context) => [
