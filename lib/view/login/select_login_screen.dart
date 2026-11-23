@@ -6,7 +6,7 @@ import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
-import 'package:uniconnect_platform/view/login/sign_in_screen.dart';
+import 'package:uniconnect_platform/view/login/email_sign_in_screen.dart';
 
 class SelectLoginScreen extends StatefulWidget {
   const SelectLoginScreen({super.key});
@@ -177,7 +177,7 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => SignInScreen(),
+                                  builder: (context) => EmailSignInScreen(),
                                 ),
                               );
                             },
