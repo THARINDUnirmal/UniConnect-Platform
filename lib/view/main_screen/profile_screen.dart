@@ -470,7 +470,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const EditProfile()),
+              MaterialPageRoute(builder: (_) =>  EditProfile(userData: userData,)),
             );
           },
           style: ElevatedButton.styleFrom(
