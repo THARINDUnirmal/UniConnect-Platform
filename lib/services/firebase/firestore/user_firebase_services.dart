@@ -33,14 +33,15 @@ class UserFirebaseServices {
   }
 
   // update user
+
   Future<void> updateUser(
     String userId,
     Map<String, dynamic> updatedData,
   ) async {
     final Map<String, dynamic> data = Map<String, dynamic>.from(updatedData);
+
     if (data.containsKey('name')) {
       final String updatedName = (data['name'] ?? '').toString();
-
       data['nameSearch'] = updatedName.trim().toLowerCase();
     }
 

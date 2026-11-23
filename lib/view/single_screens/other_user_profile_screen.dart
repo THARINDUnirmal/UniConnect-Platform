@@ -10,6 +10,7 @@ import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_se
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/message/conversation_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class OtherUserProfileScreen extends StatefulWidget {
   final String userId;
@@ -113,6 +114,60 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
     }
   }
 
+  Future<void> _openSocialLink(String value) async {
+    if (value.trim().isEmpty) return;
+
+    String url = value.trim();
+
+    if (!url.startsWith('https://') && !url.startsWith('http://')) {
+      url = 'https://$url';
+    }
+
+    final uri = Uri.tryParse(url);
+
+    if (uri == null || !await canLaunchUrl(uri)) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open this link')));
+      return;
+    }
+
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildSocialLinks() {
+    final linkedin = userData.linkedinUrl;
+    final github = userData.githubUrl;
+
+    if (linkedin.isEmpty && github.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 0),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          if (linkedin.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(linkedin),
+              icon: const Icon(Icons.work_outline_rounded, size: 17),
+              label: const Text('LinkedIn'),
+            ),
+          if (github.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(github),
+              icon: const Icon(Icons.code_rounded, size: 17),
+              label: const Text('GitHub'),
+            ),
+        ],
+      ),
+    );
+  }
+
   // USER POSTS PAGINATION
   Future<void> loadPosts() async {
     if (isLoading || !hasMore) return;
@@ -179,6 +234,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
           children: [
             _buildProfileHeader(),
             _buildProfileInformation(),
+            _buildSocialLinks(),
             _buildStats(),
             _buildActionButtons(),
             _buildTabs(),
@@ -349,23 +405,29 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
                 color: Colors.grey.shade600,
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "NSBM Green University, Sri Lanka",
-                      style: TextStyle(
+                      userData.university.isEmpty
+                          ? 'University data not found'
+                          : userData.university,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF343D38),
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
-                      "Faculty of Computing",
-                      style: TextStyle(fontSize: 12, color: Color(0xFF7A817D)),
+                      userData.faculty.isEmpty
+                          ? "Faculty data not found"
+                          : "Faculty of ${userData.faculty}",
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),
@@ -501,7 +563,9 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
                           )
                         else
                           SvgPicture.asset(
-                            "assets/icons/follow user.svg",
+                            isFollowing
+                                ? "assets/icons/followed.svg"
+                                : "assets/icons/follow user.svg",
                             color: Colors.white,
                             height: 19,
                             width: 19,
