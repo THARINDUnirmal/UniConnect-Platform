@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uniconnect_platform/models/event_model.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/event_firebase_services.dart';
-import 'package:uniconnect_platform/view/single_screens/add_event_dialog.dart';
+import 'package:uniconnect_platform/view/event/add_event_dialog.dart';
 
 class SingleEventScreen extends StatefulWidget {
   final EventModel event;

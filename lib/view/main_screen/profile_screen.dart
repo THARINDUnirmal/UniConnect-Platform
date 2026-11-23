@@ -19,7 +19,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   int selectedTab = 0;
-  int friendCount = 0;
 
   User currentUser = AuthServices().curruntUserData;
 
@@ -44,6 +43,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final ScrollController _scrollController = ScrollController();
 
   List<PostModel> posts = [];
+  List<PostModel> savedPosts = [];
+  bool isSavedLoading = false;
+  bool savedPostsLoaded = false;
   DocumentSnapshot<Map<String, dynamic>>? lastDocument;
 
   bool isLoading = false;
@@ -67,22 +69,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  // FOLLOWER COUNT
+  // LOAD SAVED POSTS (IDs stored in UserModel.savedPost)
+  Future<void> loadSavedPosts() async {
+    if (isSavedLoading || savedPostsLoaded) return;
 
-  Future<void> friendCountFunction() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
+    setState(() => isSavedLoading = true);
+
     try {
-      final count = await UserFirebaseServices().getFriendCount(
-        currentUserId: user.uid,
-      );
+      final userSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      final rawSavedIds = userSnapshot.data()?['savedPost'];
+      final savedIds = rawSavedIds is List
+          ? rawSavedIds
+                .map((id) => id.toString())
+                .where((id) => id.isNotEmpty)
+                .toList()
+          : <String>[];
+
+      final loaded = <PostModel>[];
+      for (final postId in savedIds) {
+        final post = await PostFirebaseServices().getPost(postId);
+        if (post != null) loaded.add(post);
+      }
 
       if (!mounted) return;
-
-      setState(() => friendCount = count);
+      setState(() {
+        savedPosts = loaded;
+        savedPostsLoaded = true;
+      });
     } catch (e) {
-      debugPrint("Error getting friend count: $e");
+      debugPrint('Error loading saved posts: $e');
+    } finally {
+      if (mounted) setState(() => isSavedLoading = false);
     }
   }
 
@@ -129,7 +153,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
 
     userDataGet();
-    friendCountFunction();
     loadPosts();
 
     _scrollController.addListener(_onScroll);
@@ -414,7 +437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _statDivider(),
           Expanded(
             child: _statItem(
-              isAnonymous ? "0" : friendCount.toString(),
+              isAnonymous ? "0" : userData.followersCount.toString(),
               "Followers",
             ),
           ),
@@ -470,7 +493,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) =>  EditProfile(userData: userData,)),
+              MaterialPageRoute(
+                builder: (_) => EditProfile(userData: userData),
+              ),
             );
           },
           style: ElevatedButton.styleFrom(
@@ -514,6 +539,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: GestureDetector(
               onTap: () {
                 setState(() => selectedTab = index);
+                if (index == 2) loadSavedPosts();
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
@@ -622,14 +648,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    return _emptyState(
-      icon: selectedTab == 1
-          ? Icons.video_library_outlined
-          : Icons.bookmark_border_rounded,
-      title: selectedTab == 1 ? "No reels yet" : "No saved posts",
-      description: selectedTab == 1
-          ? "Your reels will appear here."
-          : "Posts you save will be shown here.",
+    // REELS tab is intentionally left as the existing placeholder for now.
+    if (selectedTab == 1) {
+      return _emptyState(
+        icon: Icons.video_library_outlined,
+        title: "No reels yet",
+        description: "Your reels will appear here.",
+      );
+    }
+
+    // SAVED POSTS tab
+    if (isSavedLoading && savedPosts.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(45),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (savedPosts.isEmpty) {
+      return _emptyState(
+        icon: Icons.bookmark_border_rounded,
+        title: "No saved posts",
+        description: "Posts you save will be shown here.",
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        int crossAxisCount = 3;
+        if (constraints.maxWidth >= 900) {
+          crossAxisCount = 5;
+        } else if (constraints.maxWidth >= 600) {
+          crossAxisCount = 4;
+        }
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(top: 12),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: 5,
+            mainAxisSpacing: 5,
+            childAspectRatio: 0.88,
+          ),
+          itemCount: savedPosts.length,
+          itemBuilder: (context, index) => _postGridItem(savedPosts[index]),
+        );
+      },
     );
   }
 

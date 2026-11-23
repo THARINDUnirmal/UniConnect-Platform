@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 
 class UserFirebaseServices {
@@ -106,7 +107,7 @@ class UserFirebaseServices {
   //   }
   // }
 
-  // CHECK FRIEND STATUS REALTIME
+  // CHECK FRIEND STATUS REALTIME (legacy friend-list support)
   Stream<bool> isFriendStream(String currentUserId, String friendUserId) {
     return _firestore
         .collection(_collection)
@@ -124,61 +125,81 @@ class UserFirebaseServices {
         });
   }
 
-  // ADD FRIEND
-  Future<bool> addFriend(String currentUserId, String friendUserId) async {
-    try {
-      if (currentUserId.isEmpty || friendUserId.isEmpty) {
-        throw Exception('User IDs cannot be empty');
+  // CHECK FOLLOW STATUS IN REALTIME
+  Stream<bool> isFollowingStream(String currentUserId, String targetUserId) {
+    return _firestore
+        .collection(_collection)
+        .doc(currentUserId)
+        .snapshots()
+        .map((snapshot) {
+          if (!snapshot.exists) return false;
+          final data = snapshot.data() ?? {};
+          final List<dynamic> following = data['following'] ?? const [];
+          return following.contains(targetUserId);
+        });
+  }
+
+  // FOLLOW / UNFOLLOW USER TRANSACTIONALLY
+  // Returns true when the current user is following after the operation.
+  Future<bool> toggleFollow(String currentUserId, String targetUserId) async {
+    if (currentUserId.trim().isEmpty || targetUserId.trim().isEmpty) {
+      throw Exception('User IDs cannot be empty');
+    }
+    if (currentUserId == targetUserId) return false;
+
+    final currentRef = _firestore.collection(_collection).doc(currentUserId);
+    final targetRef = _firestore.collection(_collection).doc(targetUserId);
+
+    return _firestore.runTransaction<bool>((transaction) async {
+      // Firestore transactions require all reads before any writes.
+      final currentSnap = await transaction.get(currentRef);
+      final targetSnap = await transaction.get(targetRef);
+      if (!currentSnap.exists || !targetSnap.exists) {
+        throw Exception('User not found');
       }
 
-      if (currentUserId == friendUserId) {
+      final currentData = currentSnap.data() ?? {};
+      final targetData = targetSnap.data() ?? {};
+      final List<dynamic> currentFollowing = List<dynamic>.from(
+        currentData['following'] ?? const [],
+      );
+      final List<dynamic> targetFollowers = List<dynamic>.from(
+        targetData['followers'] ?? const [],
+      );
+      final bool alreadyFollowing = currentFollowing.contains(targetUserId);
+
+      if (alreadyFollowing) {
+        transaction.update(currentRef, {
+          'following': FieldValue.arrayRemove([targetUserId]),
+          'followingCount': FieldValue.increment(-1),
+        });
+        transaction.update(targetRef, {
+          'followers': FieldValue.arrayRemove([currentUserId]),
+          'followersCount': FieldValue.increment(-1),
+        });
         return false;
       }
 
-      final currentUserRef = _firestore
-          .collection(_collection)
-          .doc(currentUserId);
-
-      final friendUserRef = _firestore
-          .collection(_collection)
-          .doc(friendUserId);
-
-      return await _firestore.runTransaction<bool>((transaction) async {
-        final currentUserSnapshot = await transaction.get(currentUserRef);
-
-        final friendUserSnapshot = await transaction.get(friendUserRef);
-
-        if (!currentUserSnapshot.exists || !friendUserSnapshot.exists) {
-          throw Exception('User not found');
-        }
-
-        final currentUserData = currentUserSnapshot.data()!;
-        final friendUserData = friendUserSnapshot.data()!;
-
-        final List<dynamic> friends = currentUserData['userFriends'] ?? [];
-
-        // CHECK ALREADY FRIEND
-        final alreadyFriend = friends.any((friend) {
-          return friend is Map && friend['userId'] == friendUserId;
-        });
-
-        if (alreadyFriend) {
-          return false;
-        }
-
-        // ADD FRIEND TO CURRENT USER FRIEND LIST
-        transaction.update(currentUserRef, {
-          'userFriends': FieldValue.arrayUnion([friendUserData]),
-        });
-
-        UserModel? userData = await getUser(userId: currentUserId);
-
-        return true;
+      // Avoid count/list inconsistencies if older data has a count but no ID array.
+      final bool followerAlreadyListed = targetFollowers.contains(
+        currentUserId,
+      );
+      transaction.update(currentRef, {
+        'following': FieldValue.arrayUnion([targetUserId]),
+        'followingCount': FieldValue.increment(1),
       });
-    } catch (e) {
-      print('Error adding friend: $e');
-      rethrow;
-    }
+      transaction.update(targetRef, {
+        'followers': FieldValue.arrayUnion([currentUserId]),
+        if (!followerAlreadyListed) 'followersCount': FieldValue.increment(1),
+      });
+      return true;
+    });
+  }
+
+  // Compatibility helper for older screens that call addFriend().
+  // This now performs a follow operation instead of writing userFriends.
+  Future<bool> addFriend(String currentUserId, String friendUserId) {
+    return toggleFollow(currentUserId, friendUserId);
   }
 
   Future<int> getFriendCount({required String currentUserId}) async {
@@ -190,6 +211,42 @@ class UserFirebaseServices {
     } catch (error) {
       print("error friend count get $error");
       return 0;
+    }
+  }
+
+  // GET PEOPLE YOU MAY KNOW
+  // Excludes the current user and people already followed.
+  Future<List<UserModel>> getSuggestedUsers({
+    required String currentUserId,
+  }) async {
+    try {
+      // Get current user's following IDs
+      final currentUser = await getUser(userId: currentUserId);
+
+      if (currentUser == null) return [];
+
+      final followingIds = currentUser.following;
+
+      // Fetch users
+      final snapshot = await _firestore.collection(_collection).limit(60).get();
+
+      final List<UserModel> users = snapshot.docs.map((doc) {
+        return UserModel.fromJson({...doc.data(), 'userId': doc.id});
+      }).toList();
+
+      // Filter out current user and already-followed users
+      final suggestions = users.where((user) {
+        return user.userId != currentUserId &&
+            !followingIds.contains(user.userId);
+      }).toList();
+
+      // Shuffle so suggestions don't always appear in the same order
+      suggestions.shuffle();
+
+      return suggestions.take(15).toList();
+    } catch (e) {
+      debugPrint('Error getting suggested users: $e');
+      rethrow;
     }
   }
 }
