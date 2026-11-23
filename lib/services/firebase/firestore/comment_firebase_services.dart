@@ -4,7 +4,7 @@ import 'package:uniconnect_platform/models/comment_model.dart';
 class CommentFirebaseServices {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Add Comment
+  // ADD COMMENT
   Future<void> addComment({
     required String postId,
     required String userId,
@@ -33,7 +33,7 @@ class CommentFirebaseServices {
     }
   }
 
-  // Get Realtime Comments
+  // GET REALTIME COMMENTS
   Stream<List<CommentModel>> getCommentsStream(String postId) {
     return _firestore
         .collection('posts')
@@ -48,7 +48,17 @@ class CommentFirebaseServices {
         });
   }
 
-  // Delete Own Comment
+  // GET REALTIME COMMENT COUNT
+  Stream<int> getCommentCountStream(String postId) {
+    return _firestore
+        .collection('posts')
+        .doc(postId)
+        .collection('comments')
+        .snapshots()
+        .map((snapshot) => snapshot.docs.length);
+  }
+
+  // DELETE OWN COMMENT
   Future<void> deleteComment({
     required String postId,
     required String commentId,

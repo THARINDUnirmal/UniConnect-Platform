@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/comment_firebase_services.dart';
 import 'package:uniconnect_platform/view/single_screens/other_user_profile_screen.dart';
 import 'package:uniconnect_platform/widgets/comment_widget.dart';
 
@@ -20,9 +22,13 @@ class PostWidget extends StatefulWidget {
 class _PostWidgetState extends State<PostWidget> {
   final PostFirebaseServices _postService = PostFirebaseServices();
   final UserFirebaseServices _userService = UserFirebaseServices();
+  final CommentFirebaseServices _commentService = CommentFirebaseServices();
 
   bool _isUpdatingLike = false;
   bool _isAddingFriend = false;
+  bool _isSavingPost = false;
+
+  bool? _isFollowingOverride;
 
   static const Color primaryGreen = Color(0xFF2E7D32);
   static const Color lightGreen = Color(0xFFEAF5EC);
@@ -55,9 +61,7 @@ class _PostWidgetState extends State<PostWidget> {
 
     if (_isUpdatingLike) return;
 
-    setState(() {
-      _isUpdatingLike = true;
-    });
+    setState(() => _isUpdatingLike = true);
 
     try {
       await _postService.togglePostLike(widget.postData.id, userId);
@@ -71,9 +75,7 @@ class _PostWidgetState extends State<PostWidget> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isUpdatingLike = false;
-        });
+        setState(() => _isUpdatingLike = false);
       }
     }
   }
@@ -111,71 +113,68 @@ class _PostWidgetState extends State<PostWidget> {
     );
   }
 
-  // ADD FRIEND
+  // FOLLOW / UNFOLLOW FUNCTION
   Future<void> _addFriend() async {
     final userId = currentUserId;
     final currentUser = FirebaseAuth.instance.currentUser;
 
     if (userId == null || currentUser == null || currentUser.isAnonymous) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please login to add friends")),
+        const SnackBar(content: Text("Please login to follow users")),
       );
       return;
     }
 
+    if (userId == widget.postData.postAddUserId) return;
     if (_isAddingFriend) return;
 
-    setState(() {
-      _isAddingFriend = true;
-    });
+    setState(() => _isAddingFriend = true);
 
     try {
-      final result = await _userService.addFriend(
+      final result = await _userService.toggleFollow(
         userId,
         widget.postData.postAddUserId,
       );
 
       if (!mounted) return;
 
-      if (result) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Added to friends successfully!")),
-        );
-      }
+      setState(() => _isFollowingOverride = result);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result ? "Following user successfully!" : "Unfollowed user",
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Unable to add friend. Please try again."),
+          content: Text("Unable to update follow status. Please try again."),
         ),
       );
     } finally {
       if (mounted) {
-        setState(() {
-          _isAddingFriend = false;
-        });
+        setState(() => _isAddingFriend = false);
       }
     }
   }
 
-  // ADD FRIEND BUTTON
+  // FOLLOW BUTTON
   Widget _buildAddFriendButton() {
     final userId = currentUserId;
+    final targetUserId = widget.postData.postAddUserId;
 
-    if (userId == null || userId == widget.postData.postAddUserId) {
+    if (userId == null || userId == targetUserId) {
       return const SizedBox.shrink();
     }
 
     return StreamBuilder<bool>(
-      stream: _userService.isFriendStream(
-        userId,
-        widget.postData.postAddUserId,
-      ),
+      stream: _userService.isFollowingStream(userId, targetUserId),
       builder: (context, snapshot) {
-        if (!snapshot.hasData || snapshot.data == true) {
-          return const SizedBox.shrink();
-        }
+        final isFollowing = _isFollowingOverride ?? (snapshot.data ?? false);
 
         return GestureDetector(
           onTap: _isAddingFriend ? null : _addFriend,
@@ -199,14 +198,139 @@ class _PostWidgetState extends State<PostWidget> {
                     ),
                   )
                 else
-                  const Icon(
-                    Icons.person_add_alt_1_rounded,
+                  Icon(
+                    isFollowing
+                        ? Icons.check_rounded
+                        : Icons.person_add_alt_1_rounded,
                     size: 16,
                     color: primaryGreen,
                   ),
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  // SAVE / UNSAVE POST
+  Future<void> _toggleSavePost() async {
+    final userId = currentUserId;
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (userId == null || currentUser == null || currentUser.isAnonymous) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please login to save posts")),
+      );
+      return;
+    }
+
+    if (_isSavingPost) return;
+
+    setState(() => _isSavingPost = true);
+
+    try {
+      final userRef = FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId);
+
+      final postId = widget.postData.id;
+
+      final isSaved = await FirebaseFirestore.instance.runTransaction<bool>((
+        transaction,
+      ) async {
+        final snapshot = await transaction.get(userRef);
+
+        if (!snapshot.exists) {
+          throw Exception("User document not found");
+        }
+
+        final data = snapshot.data() as Map<String, dynamic>;
+        final savedPosts = List<String>.from(data['savedPost'] ?? []);
+
+        if (savedPosts.contains(postId)) {
+          savedPosts.remove(postId);
+
+          transaction.update(userRef, {'savedPost': savedPosts});
+          return false;
+        } else {
+          savedPosts.add(postId);
+
+          transaction.update(userRef, {'savedPost': savedPosts});
+          return true;
+        }
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isSaved
+                ? "Post saved successfully!"
+                : "Post removed from saved posts",
+          ),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Unable to save post. Please try again.")),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingPost = false);
+      }
+    }
+  }
+
+  // SAVE BUTTON WITH REALTIME STATE
+  Widget _buildSaveButton() {
+    final userId = currentUserId;
+
+    if (userId == null) {
+      return IconButton(
+        onPressed: _toggleSavePost,
+        icon: Icon(
+          Icons.bookmark_border_rounded,
+          color: Colors.grey.shade700,
+          size: 21,
+        ),
+        tooltip: "Save post",
+      );
+    }
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data();
+        final savedPosts = List<String>.from(data?['savedPost'] ?? []);
+        final isSaved = savedPosts.contains(widget.postData.id);
+
+        return IconButton(
+          onPressed: _isSavingPost ? null : _toggleSavePost,
+          icon: _isSavingPost
+              ? SizedBox(
+                  width: 19,
+                  height: 19,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: primaryGreen,
+                  ),
+                )
+              : Icon(
+                  isSaved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: isSaved ? primaryGreen : Colors.grey.shade700,
+                  size: 21,
+                ),
+          tooltip: isSaved ? "Remove saved post" : "Save post",
         );
       },
     );
@@ -257,7 +381,6 @@ class _PostWidgetState extends State<PostWidget> {
           ),
         ),
         const SizedBox(width: 11),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,11 +416,8 @@ class _PostWidgetState extends State<PostWidget> {
             ],
           ),
         ),
-
         _buildAddFriendButton(),
-
         const SizedBox(width: 4),
-
         PopupMenuButton<String>(
           icon: Icon(Icons.more_horiz_rounded, color: Colors.grey.shade700),
           padding: EdgeInsets.zero,
@@ -438,6 +558,77 @@ class _PostWidgetState extends State<PostWidget> {
     );
   }
 
+  // COMMENT BUTTON WITH COUNT ABOVE COMMENT TEXT
+  // COMMENT BUTTON WITH GREEN COUNT BADGE
+  Widget _buildCommentButton() {
+    return StreamBuilder<int>(
+      stream: _commentService.getCommentCountStream(widget.postData.id),
+      initialData: 0,
+      builder: (context, snapshot) {
+        final commentCount = snapshot.data ?? 0;
+
+        return InkWell(
+          onTap: () => bottomSheet(context, widget.postData.id),
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.mode_comment_outlined,
+                          size: 19,
+                          color: Colors.grey.shade700,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          "Comment",
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Transform.translate(
+                      offset: Offset(70, 10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE3F3E7).withOpacity(0.8),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          "$commentCount",
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF2E7D32),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // COMMENT TEXT
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   // POST ACTIONS
   Widget _buildPostActions() {
     return Padding(
@@ -447,11 +638,7 @@ class _PostWidgetState extends State<PostWidget> {
         children: [
           _buildLikeButton(),
 
-          _actionButton(
-            icon: Icons.mode_comment_outlined,
-            label: "Comment",
-            onTap: () => bottomSheet(context, widget.postData.id),
-          ),
+          _buildCommentButton(),
 
           _actionButton(
             icon: Icons.share_outlined,
@@ -459,15 +646,7 @@ class _PostWidgetState extends State<PostWidget> {
             onTap: () {},
           ),
 
-          IconButton(
-            onPressed: () {},
-            icon: Icon(
-              Icons.bookmark_border_rounded,
-              color: Colors.grey.shade700,
-              size: 21,
-            ),
-            tooltip: "Save post",
-          ),
+          _buildSaveButton(),
         ],
       ),
     );
@@ -496,13 +675,9 @@ class _PostWidgetState extends State<PostWidget> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildPostHeader(),
-
             _buildCaption(),
-
             _buildPostImage(),
-
             const SizedBox(height: 8),
-
             _buildPostActions(),
           ],
         ),

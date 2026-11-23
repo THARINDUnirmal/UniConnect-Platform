@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
-import 'package:uniconnect_platform/view/chat_screen/chat_screen.dart';
+import 'package:uniconnect_platform/view/ai_chat_screen/chat_screen.dart';
 
 class AiScreen extends StatefulWidget {
   const new({super.key});
