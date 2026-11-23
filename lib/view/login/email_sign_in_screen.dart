@@ -185,7 +185,7 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
         name: _nameController.text.trim(),
         university: '',
         faculty: '',
-        photoUrl: user.photoURL ?? '',
+        photoUrl: "https://th.bing.com/th/id/OIP.vmoycMUOmbcs0Vw-1iIdVAHaHa?w=176&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
         bio: '',
         followersCount: 0,
         followingCount: 0,

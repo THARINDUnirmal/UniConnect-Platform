@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/cloudinary/cloudinary_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
@@ -1136,6 +1138,10 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
   Future<void> _createPost() async {
     User currentUser = AuthServices().curruntUserData;
 
+    UserModel? userData = await UserFirebaseServices().getUser(
+      userId: currentUser.uid,
+    );
+
     if (currentUser.isAnonymous) {
       PopUpMessages().showErrorSnackBar(
         context,
@@ -1160,14 +1166,6 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       return;
     }
 
-    if (currentUser.displayName == null || currentUser.photoURL == null) {
-      PopUpMessages().showErrorSnackBar(
-        context,
-        "Please complete your profile before posting",
-      );
-      return;
-    }
-
     setState(() {
       isUploading = true;
     });
@@ -1183,8 +1181,8 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
         id: "1",
         postCaption: _captionController.text.trim(),
         postAddUserId: currentUser.uid,
-        postAddUserName: currentUser.displayName!,
-        postAddUserPhotoUrl: currentUser.photoURL!,
+        postAddUserName: userData!.name,
+        postAddUserPhotoUrl: userData.photoUrl,
         postAddedDate: now,
         postAddedTime: now.timeZoneName,
         postImageUrl: imageUrl['imageUrl'],
