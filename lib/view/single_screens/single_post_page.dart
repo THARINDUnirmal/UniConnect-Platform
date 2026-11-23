@@ -38,7 +38,6 @@ class _SinglePostPageState extends State<SinglePostPage> {
   }
 
   // EDIT POST
-
   void _editPost() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -48,7 +47,6 @@ class _SinglePostPageState extends State<SinglePostPage> {
   }
 
   // DELETE CONFIRMATION
-
   Future<void> _confirmDelete() async {
     final shouldDelete = await showDialog<bool>(
       context: context,

@@ -9,6 +9,7 @@ import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_se
 import 'package:uniconnect_platform/view/settings/settings_screen.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
+import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -768,35 +769,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _postGridItem(PostModel post) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        color: Colors.grey.shade100,
-        child: post.postImageUrl.isNotEmpty
-            ? Image.network(
-                post.postImageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => SinglePostPage(post: post)),
+          );
+        },
+        child: Container(
+          color: Colors.grey.shade100,
+          child: post.postImageUrl.isNotEmpty
+              ? Image.network(
+                  post.postImageUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
 
-                  return Container(
-                    color: Colors.grey.shade100,
-                    child: const Center(
-                      child: SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    return Container(
+                      color: Colors.grey.shade100,
+                      child: const Center(
+                        child: SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return Icon(
-                    Icons.image_not_supported_outlined,
-                    color: Colors.grey.shade400,
-                    size: 30,
-                  );
-                },
-              )
-            : Icon(Icons.image_outlined, color: Colors.grey.shade400, size: 30),
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(
+                      Icons.image_not_supported_outlined,
+                      color: Colors.grey.shade400,
+                      size: 30,
+                    );
+                  },
+                )
+              : Icon(
+                  Icons.image_outlined,
+                  color: Colors.grey.shade400,
+                  size: 30,
+                ),
+        ),
       ),
     );
   }
