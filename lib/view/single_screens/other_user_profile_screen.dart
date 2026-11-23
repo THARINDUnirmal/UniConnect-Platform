@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -23,13 +25,18 @@ class OtherUserProfileScreen extends StatefulWidget {
 
 class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
   int selectedTab = 0;
-  int friendCount = 0; // Followers count for the viewed profile.
+  int friendCount = 0;
+
   bool isFollowLoading = false;
   bool? _isFollowingOverride;
 
   final ScrollController _scrollController = ScrollController();
 
+  // REAL-TIME USER STREAM
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSubscription;
+
   List<PostModel> posts = [];
+
   DocumentSnapshot<Map<String, dynamic>>? lastDocument;
 
   bool isLoading = false;
@@ -55,28 +62,47 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
     accountCreateDate: DateTime.now(),
   );
 
-  // USER DATA
-  Future<void> userDataGet() async {
-    try {
-      final data = await UserFirebaseServices().getUser(userId: widget.userId);
+  // REAL-TIME USER DATA
+  void userDataGet() {
+    _userSubscription?.cancel();
 
-      if (!mounted || data == null) return;
+    _userSubscription = FirebaseFirestore.instance
+        .collection('users')
+        .doc(widget.userId)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!mounted || !snapshot.exists) return;
 
-      setState(() => userData = data);
-    } catch (e) {
-      debugPrint("Error getting user data: $e");
-    }
+            final data = snapshot.data();
+
+            if (data == null) return;
+
+            data['userId'] = snapshot.id;
+
+            final updatedUser = UserModel.fromJson(data);
+
+            setState(() {
+              userData = updatedUser;
+              friendCount = updatedUser.followersCount;
+            });
+          },
+          onError: (error) {
+            debugPrint("User stream error: $error");
+          },
+        );
   }
 
-  // FOLLOWER COUNT of the profile being viewed
+  // FOLLOWER COUNT
   Future<void> friendCountFunction() async {
     try {
       final profile = await UserFirebaseServices().getUser(
         userId: widget.userId,
       );
+
       if (!mounted || profile == null) return;
+
       setState(() {
-        userData = profile;
         friendCount = profile.followersCount;
       });
     } catch (e) {
@@ -84,12 +110,15 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
     }
   }
 
+  // FOLLOW / UNFOLLOW
   Future<void> _handleFollowToggle(bool isFollowing) async {
     final currentUser = FirebaseAuth.instance.currentUser;
+
     if (currentUser == null || isFollowLoading) return;
     if (currentUser.uid == widget.userId) return;
 
     setState(() => isFollowLoading = true);
+
     try {
       final updatedFollowing = await UserFirebaseServices().toggleFollow(
         currentUser.uid,
@@ -97,11 +126,13 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
       );
 
       if (!mounted) return;
+
       setState(() => _isFollowingOverride = updatedFollowing);
 
       await friendCountFunction();
     } catch (e) {
       debugPrint('Follow/unfollow failed: $e');
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -110,10 +141,13 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => isFollowLoading = false);
+      if (mounted) {
+        setState(() => isFollowLoading = false);
+      }
     }
   }
 
+  // SOCIAL LINKS
   Future<void> _openSocialLink(String value) async {
     if (value.trim().isEmpty) return;
 
@@ -131,6 +165,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Could not open this link')));
+
       return;
     }
 
@@ -210,7 +245,6 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
     super.initState();
 
     userDataGet();
-    friendCountFunction();
     loadPosts();
 
     _scrollController.addListener(_onScroll);
@@ -218,8 +252,11 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
 
   @override
   void dispose() {
+    _userSubscription?.cancel();
+
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+
     super.dispose();
   }
 
@@ -246,6 +283,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
     );
   }
 
+  // PROFILE HEADER
   Widget _buildProfileHeader() {
     final coverImage =
         "https://images.unsplash.com/photo-1623631484725-fef26b75b402?w=1200&auto=format&fit=crop&q=80";
@@ -318,7 +356,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
             ),
           ),
 
-          // VERIFIED BADGE
+          // VERIFIED BADGE - PROFILE IMAGE
           if (userData.isUserVerified)
             Positioned(
               bottom: 8,
@@ -348,7 +386,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // NAME
+          // NAME + VERIFIED BADGE
           Row(
             children: [
               Flexible(
@@ -362,6 +400,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
                   ),
                 ),
               ),
+
               if (userData.isUserVerified) ...[
                 const SizedBox(width: 6),
                 Icon(
@@ -532,13 +571,13 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
                     ),
               builder: (context, snapshot) {
                 final streamFollowing = snapshot.data ?? false;
-                // Keep the button responsive immediately after the transaction.
-                // Once the Firestore stream reflects the override, use stream data.
+
                 final isFollowing = _isFollowingOverride == null
                     ? streamFollowing
                     : (_isFollowingOverride == streamFollowing
                           ? streamFollowing
                           : _isFollowingOverride!);
+
                 return GestureDetector(
                   onTap: isFollowLoading
                       ? null
@@ -794,7 +833,6 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
   }
 
   // POST GRID ITEM
-
   Widget _postGridItem(PostModel post) {
     return GestureDetector(
       onTap: () {

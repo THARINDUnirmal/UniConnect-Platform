@@ -195,7 +195,7 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
         userEmail: user.email ?? '',
         savedJobs: [],
         userFriends: [],
-        isUserVerified: true,
+        isUserVerified: false,
         accountCreateDate: DateTime.now(),
       );
 
