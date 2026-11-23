@@ -210,6 +210,7 @@ class _EditProfileState extends State<EditProfile> {
   }
 
   // SAVE PROFILE
+
   Future<void> _saveChanges() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -224,6 +225,17 @@ class _EditProfileState extends State<EditProfile> {
     setState(() => isSaving = true);
 
     try {
+      // Get Firestore User ID
+      final String userId = widget.userData.userId;
+
+      debugPrint('Auth UID: ${currentUser.uid}');
+      debugPrint('Firestore User ID: $userId');
+
+      // Validate User ID
+      if (userId.isEmpty || userId != currentUser.uid) {
+        throw Exception('User ID mismatch. Please login again.');
+      }
+
       String photoUrl = widget.userData.photoUrl;
 
       // Upload selected image to Cloudinary
@@ -235,6 +247,7 @@ class _EditProfileState extends State<EditProfile> {
         photoUrl = uploadResult['imageUrl'].toString();
       }
 
+      // Prepare updated user data
       final Map<String, dynamic> updatedData = {
         'name': nameController.text.trim(),
         'bio': bioController.text.trim(),
@@ -245,7 +258,12 @@ class _EditProfileState extends State<EditProfile> {
         'githubUrl': _normalizeUrl(githubController.text),
       };
 
-      await UserFirebaseServices().updateUser(currentUser.uid, updatedData);
+      debugPrint('Updating user data: $updatedData');
+
+      // Update Firestore
+      await UserFirebaseServices().updateUser(userId, updatedData);
+
+      debugPrint('Profile updated successfully!');
 
       if (!mounted) return;
 
@@ -258,6 +276,8 @@ class _EditProfileState extends State<EditProfile> {
 
       Navigator.pop(context, true);
     } catch (e) {
+      debugPrint('Profile update failed: $e');
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
