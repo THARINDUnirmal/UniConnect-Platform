@@ -5,7 +5,7 @@ import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/models/post_page.dart';
 
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
-import 'package:uniconnect_platform/view/chat_screen/chat_screen.dart';
+import 'package:uniconnect_platform/view/ai_chat_screen/chat_screen.dart';
 
 import 'package:uniconnect_platform/view/single_screens/animated_button.dart';
 import 'package:uniconnect_platform/view/single_screens/notifications_screen.dart';
@@ -40,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool hasMore = true;
 
   String? errorMessage;
+
   @override
   void initState() {
     super.initState();
@@ -49,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _scrollController.addListener(_scrollListener);
   }
 
-  // LOAD POSTS
+  // LOAD PUBLIC POSTS ONLY
   Future<void> getPosts() async {
     if (isLoadingMore || !hasMore) return;
 
@@ -65,16 +66,34 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      PostPage postPage = await _postServices.getAllPosts(
-        lastDocument: lastDocument,
-      );
+      List<PostModel> publicPosts = [];
+
+      // Continue loading pages until public posts are found
+      // or there are no more Firestore documents.
+      while (publicPosts.isEmpty && hasMore) {
+        PostPage postPage = await _postServices.getAllPosts(
+          lastDocument: lastDocument,
+        );
+
+        if (!mounted) return;
+
+        lastDocument = postPage.lastDocument;
+        hasMore = postPage.hasMore;
+
+        // FILTER POSTS BY VISIBILITY
+        publicPosts = postPage.posts.where((post) {
+          return post.postVisibility.toLowerCase() == 'public';
+        }).toList();
+
+        // Private posts are skipped.
+        // If this page contains only private posts,
+        // the loop loads the next page automatically.
+      }
 
       if (!mounted) return;
 
       setState(() {
-        posts.addAll(postPage.posts);
-        lastDocument = postPage.lastDocument;
-        hasMore = postPage.hasMore;
+        posts.addAll(publicPosts);
       });
     } catch (e) {
       if (!mounted) return;

@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/chat_service.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/view/message/conversation_screen.dart';
 import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class OtherUserProfileScreen extends StatefulWidget {
   final String userId;
@@ -20,7 +23,9 @@ class OtherUserProfileScreen extends StatefulWidget {
 
 class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
   int selectedTab = 0;
-  int friendCount = 0;
+  int friendCount = 0; // Followers count for the viewed profile.
+  bool isFollowLoading = false;
+  bool? _isFollowingOverride;
 
   final ScrollController _scrollController = ScrollController();
 
@@ -63,21 +68,103 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
     }
   }
 
-  // FOLLOWER COUNT
-  Future<void> friendCountFunction() async {
-    final currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) return;
+  Future<void> _openSocialLink(String value) async {
+    if (value.trim().isEmpty) return;
 
+    String url = value.trim();
+
+    if (!url.startsWith('https://') && !url.startsWith('http://')) {
+      url = 'https://$url';
+    }
+
+    final uri = Uri.tryParse(url);
+
+    if (uri == null || !await canLaunchUrl(uri)) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open this link')));
+      return;
+    }
+
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildSocialLinks() {
+    final linkedin = userData.linkedinUrl;
+    final github = userData.githubUrl;
+
+    if (linkedin.isEmpty && github.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 0),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          if (linkedin.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(linkedin),
+              icon: const Icon(Icons.work_outline_rounded, size: 17),
+              label: const Text('LinkedIn'),
+            ),
+          if (github.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(github),
+              icon: const Icon(Icons.code_rounded, size: 17),
+              label: const Text('GitHub'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // FOLLOWER COUNT of the profile being viewed
+  Future<void> friendCountFunction() async {
     try {
-      final count = await UserFirebaseServices().getFriendCount(
-        currentUserId: currentUser.uid,
+      final profile = await UserFirebaseServices().getUser(
+        userId: widget.userId,
+      );
+      if (!mounted || profile == null) return;
+      setState(() {
+        userData = profile;
+        friendCount = profile.followersCount;
+      });
+    } catch (e) {
+      debugPrint("Error getting follower count: $e");
+    }
+  }
+
+  Future<void> _handleFollowToggle(bool isFollowing) async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null || isFollowLoading) return;
+    if (currentUser.uid == widget.userId) return;
+
+    setState(() => isFollowLoading = true);
+    try {
+      final updatedFollowing = await UserFirebaseServices().toggleFollow(
+        currentUser.uid,
+        widget.userId,
       );
 
       if (!mounted) return;
+      setState(() => _isFollowingOverride = updatedFollowing);
 
-      setState(() => friendCount = count);
+      await friendCountFunction();
     } catch (e) {
-      debugPrint("Error getting friend count: $e");
+      debugPrint('Follow/unfollow failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update follow status. Please try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => isFollowLoading = false);
     }
   }
 
@@ -147,6 +234,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
           children: [
             _buildProfileHeader(),
             _buildProfileInformation(),
+            _buildSocialLinks(),
             _buildStats(),
             _buildActionButtons(),
             _buildTabs(),
@@ -267,7 +355,7 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
                 child: Text(
                   userData.name.isEmpty ? " " : userData.name,
                   style: const TextStyle(
-                    fontSize: 25,
+                    fontSize: 23,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
                     color: Color(0xFF18241E),
@@ -317,23 +405,29 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
                 color: Colors.grey.shade600,
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "NSBM Green University, Sri Lanka",
-                      style: TextStyle(
+                      userData.university.isEmpty
+                          ? 'No University Data'
+                          : userData.university,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF343D38),
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 3),
                     Text(
-                      "Faculty of Computing",
-                      style: TextStyle(fontSize: 12, color: Color(0xFF7A817D)),
+                      userData.faculty.isEmpty
+                          ? "Faculty data not found"
+                          : "Faculty of ${userData.faculty}",
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),
@@ -429,32 +523,67 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
           // FOLLOW BUTTON
           Expanded(
             flex: 5,
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.appDarkGreenColor,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SvgPicture.asset(
-                    "assets/icons/follow user.svg",
-                    color: Colors.white,
-                    height: 19,
-                    width: 19,
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    "Follow",
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+            child: StreamBuilder<bool>(
+              stream: FirebaseAuth.instance.currentUser == null
+                  ? Stream<bool>.value(false)
+                  : UserFirebaseServices().isFollowingStream(
+                      FirebaseAuth.instance.currentUser!.uid,
+                      widget.userId,
+                    ),
+              builder: (context, snapshot) {
+                final streamFollowing = snapshot.data ?? false;
+                // Keep the button responsive immediately after the transaction.
+                // Once the Firestore stream reflects the override, use stream data.
+                final isFollowing = _isFollowingOverride == null
+                    ? streamFollowing
+                    : (_isFollowingOverride == streamFollowing
+                          ? streamFollowing
+                          : _isFollowingOverride!);
+                return GestureDetector(
+                  onTap: isFollowLoading
+                      ? null
+                      : () => _handleFollowToggle(isFollowing),
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.appDarkGreenColor,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (isFollowLoading)
+                          const SizedBox(
+                            height: 17,
+                            width: 17,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        else
+                          SvgPicture.asset(
+                            isFollowing
+                                ? "assets/icons/followed.svg"
+                                : "assets/icons/follow user.svg",
+                            color: Colors.white,
+                            height: 19,
+                            width: 19,
+                          ),
+                        const SizedBox(width: 8),
+                        Text(
+                          isFollowing ? "Following" : "Follow",
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
           ),
 
@@ -463,32 +592,72 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
           // MESSAGE BUTTON
           Expanded(
             flex: 5,
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: Colors.grey.shade200),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SvgPicture.asset(
-                    "assets/icons/message-circle.svg",
-                    color: AppColors.appDarkGreenColor,
-                    height: 19,
-                    width: 19,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    "Message",
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.appDarkGreenColor,
+            child: GestureDetector(
+              onTap: () async {
+                final currentUser = FirebaseAuth.instance.currentUser;
+
+                if (currentUser == null) return;
+
+                try {
+                  final following = await UserFirebaseServices()
+                      .isFollowingStream(currentUser.uid, widget.userId)
+                      .first;
+
+                  if (!following) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Follow this user before messaging.'),
+                      ),
+                    );
+                    return;
+                  }
+
+                  final chatId = await ChatFirebaseServices.instance
+                      .createOrGetChat(userData);
+
+                  if (!mounted) return;
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ConversationScreen(chatId: chatId, friend: userData),
                     ),
-                  ),
-                ],
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(e.toString())));
+                }
+              },
+              child: Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: Colors.grey.shade200),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      "assets/icons/message-circle.svg",
+                      color: AppColors.appDarkGreenColor,
+                      height: 19,
+                      width: 19,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      "Message",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.appDarkGreenColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

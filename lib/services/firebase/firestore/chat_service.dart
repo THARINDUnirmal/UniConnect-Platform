@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -86,25 +88,54 @@ class ChatFirebaseServices {
     return myBlock.exists || theirBlock.exists;
   }
 
+  // REAL-TIME BLOCK STATUS IN BOTH DIRECTIONS
   Stream<bool> blockedStatusStream(String otherUserId) {
-    return _users
-        .doc(currentUserId)
-        .collection('blockedUsers')
-        .doc(otherUserId)
-        .snapshots()
-        .asyncMap((snapshot) async {
-          if (snapshot.exists) return true;
+    late StreamController<bool> controller;
 
-          final reverse = await _users
-              .doc(otherUserId)
-              .collection('blockedUsers')
-              .doc(currentUserId)
-              .get();
+    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? first;
+    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? second;
 
-          return reverse.exists;
-        });
+    controller = StreamController<bool>(
+      onListen: () {
+        final myBlock = _users
+            .doc(currentUserId)
+            .collection('blockedUsers')
+            .doc(otherUserId);
+
+        final theirBlock = _users
+            .doc(otherUserId)
+            .collection('blockedUsers')
+            .doc(currentUserId);
+
+        bool mine = false;
+        bool theirs = false;
+
+        void emit() {
+          if (!controller.isClosed) {
+            controller.add(mine || theirs);
+          }
+        }
+
+        first = myBlock.snapshots().listen((snapshot) {
+          mine = snapshot.exists;
+          emit();
+        }, onError: controller.addError);
+
+        second = theirBlock.snapshots().listen((snapshot) {
+          theirs = snapshot.exists;
+          emit();
+        }, onError: controller.addError);
+      },
+      onCancel: () async {
+        await first?.cancel();
+        await second?.cancel();
+      },
+    );
+
+    return controller.stream;
   }
 
+  // BLOCK USER
   Future<void> blockUser(String otherUserId) async {
     if (otherUserId == currentUserId) {
       throw Exception('You cannot block yourself.');
@@ -120,6 +151,7 @@ class ChatFirebaseServices {
         });
   }
 
+  // UNBLOCK USER
   Future<void> unblockUser(String otherUserId) async {
     await _users
         .doc(currentUserId)
@@ -142,6 +174,7 @@ class ChatFirebaseServices {
       throw Exception('Your account was not found.');
     }
 
+    // Following validation happens ONLY when creating/opening the chat.
     final following = List<String>.from(
       currentUserDoc.data()?['following'] ?? [],
     );
@@ -150,6 +183,7 @@ class ChatFirebaseServices {
       throw Exception('You can only chat with users you follow.');
     }
 
+    // Check blocks in both directions.
     if (await isBlocked(friend.userId)) {
       throw Exception('This conversation is unavailable.');
     }
@@ -215,17 +249,14 @@ class ChatFirebaseServices {
     final me = currentUserId;
     final chatRef = _chats.doc(chatId);
 
+    // Block check works in both directions.
     if (await isBlocked(receiverId)) {
       throw Exception('You cannot message this user.');
     }
 
-    final myUser = await _users.doc(me).get();
-
-    final following = List<String>.from(myUser.data()?['following'] ?? []);
-
-    if (!following.contains(receiverId)) {
-      throw Exception('You must follow this user to send messages.');
-    }
+    // IMPORTANT:
+    // Do not check following status here.
+    // The receiver must be able to reply even if they don't follow the sender.
 
     await _db.runTransaction((transaction) async {
       final chatSnapshot = await transaction.get(chatRef);
@@ -282,8 +313,7 @@ class ChatFirebaseServices {
   }
 
   // DELETE CHAT FOR CURRENT USER
-  // This hides the conversation from this user's inbox without
-  // deleting the other user's conversation.
+  // Hides the conversation only for the current user.
   Future<void> deleteChatForMe(String chatId) async {
     await _users.doc(currentUserId).collection('hiddenChats').doc(chatId).set({
       'hidden': true,
@@ -291,6 +321,7 @@ class ChatFirebaseServices {
     });
   }
 
+  // CHECK IF CHAT IS HIDDEN
   Future<bool> isChatHidden(String chatId) async {
     final doc = await _users
         .doc(currentUserId)
@@ -301,6 +332,7 @@ class ChatFirebaseServices {
     return doc.exists;
   }
 
+  // UNHIDE CHAT
   Future<void> unhideChat(String chatId) async {
     await _users
         .doc(currentUserId)
