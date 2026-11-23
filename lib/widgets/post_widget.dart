@@ -28,6 +28,9 @@ class _PostWidgetState extends State<PostWidget> {
   bool _isAddingFriend = false;
   bool _isSavingPost = false;
 
+  // CAPTION EXPANSION
+  bool _isCaptionExpanded = false;
+
   bool? _isFollowingOverride;
 
   static const Color primaryGreen = Color(0xFF2E7D32);
@@ -448,21 +451,58 @@ class _PostWidgetState extends State<PostWidget> {
     );
   }
 
-  // POST CAPTION
+  // POST CAPTION WITH SEE MORE / SEE LESS
   Widget _buildCaption() {
-    if (widget.postData.postCaption.trim().isEmpty) {
+    final caption = widget.postData.postCaption.trim();
+
+    if (caption.isEmpty) {
       return const SizedBox.shrink();
     }
 
     return Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 14),
-      child: Text(
-        widget.postData.postCaption,
-        style: const TextStyle(
-          fontSize: 14,
-          height: 1.6,
-          color: Color(0xFF303630),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: Text(
+              caption,
+              maxLines: _isCaptionExpanded ? null : 2,
+              overflow: _isCaptionExpanded
+                  ? TextOverflow.visible
+                  : TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.6,
+                color: Color(0xFF303630),
+              ),
+            ),
+          ),
+
+          // SEE MORE / SEE LESS
+          if (caption.length > 100)
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _isCaptionExpanded = !_isCaptionExpanded;
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _isCaptionExpanded ? "See less" : "See more",
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2E7D32),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -619,8 +659,6 @@ class _PostWidgetState extends State<PostWidget> {
                     ),
                   ],
                 ),
-
-                // COMMENT TEXT
               ],
             ),
           ),
@@ -637,15 +675,12 @@ class _PostWidgetState extends State<PostWidget> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _buildLikeButton(),
-
           _buildCommentButton(),
-
           _actionButton(
             icon: Icons.share_outlined,
             label: "Share",
             onTap: () {},
           ),
-
           _buildSaveButton(),
         ],
       ),
