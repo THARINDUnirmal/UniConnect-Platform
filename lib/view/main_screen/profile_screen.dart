@@ -9,6 +9,8 @@ import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_se
 import 'package:uniconnect_platform/view/settings/settings_screen.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
+import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -67,6 +69,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       debugPrint("Error getting user data: $e");
     }
+  }
+
+  Future<void> _openSocialLink(String value) async {
+    if (value.trim().isEmpty) return;
+
+    String url = value.trim();
+
+    if (!url.startsWith('https://') && !url.startsWith('http://')) {
+      url = 'https://$url';
+    }
+
+    final uri = Uri.tryParse(url);
+
+    if (uri == null || !await canLaunchUrl(uri)) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open this link')));
+      return;
+    }
+
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildSocialLinks() {
+    final linkedin = userData.linkedinUrl;
+    final github = userData.githubUrl;
+
+    if (linkedin.isEmpty && github.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 0),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          if (linkedin.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(linkedin),
+              icon: const Icon(Icons.work_outline_rounded, size: 17),
+              label: const Text('LinkedIn'),
+            ),
+          if (github.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(github),
+              icon: const Icon(Icons.code_rounded, size: 17),
+              label: const Text('GitHub'),
+            ),
+        ],
+      ),
+    );
   }
 
   // LOAD SAVED POSTS (IDs stored in UserModel.savedPost)
@@ -177,6 +233,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             _buildProfileHeader(),
             _buildProfileInformation(),
+            _buildSocialLinks(),
             _buildStats(),
             _buildEditButton(),
             _buildTabs(),
@@ -366,9 +423,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      "NSBM Green University, Sri Lanka",
-                      style: TextStyle(
+                    Text(
+                      userData.university.isEmpty
+                          ? 'University data not found'
+                          : userData.university,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF343D38),
@@ -376,7 +435,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      "Faculty of Computing",
+                      userData.faculty.isEmpty
+                          ? "Faculty data not found"
+                          : "Faculty of ${userData.faculty}",
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade600,
@@ -483,6 +544,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // EDIT PROFILE BUTTON
+
   Widget _buildEditButton() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
@@ -490,13 +552,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         width: double.infinity,
         height: 48,
         child: ElevatedButton(
-          onPressed: () {
-            Navigator.push(
+          onPressed: () async {
+            final result = await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) => EditProfile(userData: userData),
               ),
             );
+
+            if (result == true) {
+              await userDataGet();
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.appDarkGreenColor,
@@ -703,35 +769,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _postGridItem(PostModel post) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        color: Colors.grey.shade100,
-        child: post.postImageUrl.isNotEmpty
-            ? Image.network(
-                post.postImageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => SinglePostPage(post: post)),
+          );
+        },
+        child: Container(
+          color: Colors.grey.shade100,
+          child: post.postImageUrl.isNotEmpty
+              ? Image.network(
+                  post.postImageUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
 
-                  return Container(
-                    color: Colors.grey.shade100,
-                    child: const Center(
-                      child: SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    return Container(
+                      color: Colors.grey.shade100,
+                      child: const Center(
+                        child: SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return Icon(
-                    Icons.image_not_supported_outlined,
-                    color: Colors.grey.shade400,
-                    size: 30,
-                  );
-                },
-              )
-            : Icon(Icons.image_outlined, color: Colors.grey.shade400, size: 30),
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(
+                      Icons.image_not_supported_outlined,
+                      color: Colors.grey.shade400,
+                      size: 30,
+                    );
+                  },
+                )
+              : Icon(
+                  Icons.image_outlined,
+                  color: Colors.grey.shade400,
+                  size: 30,
+                ),
+        ),
       ),
     );
   }

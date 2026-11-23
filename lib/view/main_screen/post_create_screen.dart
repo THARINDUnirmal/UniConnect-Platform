@@ -72,20 +72,54 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
   }
 
   // IMAGE PICKER
+
   Future<void> pickImage(ImageSource source, BuildContext context) async {
     try {
       final ImagePicker picker = ImagePicker();
-      final picked = await picker.pickImage(source: source);
+
+      final picked = await picker.pickImage(source: source, imageQuality: 90);
 
       if (picked == null) return;
+
+      // Read selected image immediately
+      final bytes = await picked.readAsBytes();
+
+      if (bytes.isEmpty) {
+        throw Exception('Selected image is empty.');
+      }
+
+      // Preserve original image extension
+      final extension = picked.name.contains('.')
+          ? picked.name.split('.').last.toLowerCase()
+          : 'jpg';
+
+      // Create a separate temporary directory
+      final directory = await Directory.systemTemp.createTemp(
+        'uniconnect_image_',
+      );
+
+      // Create a new image file
+      final newFile = File(
+        '${directory.path}/${DateTime.now().millisecondsSinceEpoch}.$extension',
+      );
+
+      // Save a copy of the selected image
+      await newFile.writeAsBytes(bytes, flush: true);
 
       if (!mounted) return;
 
       setState(() {
-        image = XFile(picked.path);
+        image = XFile(newFile.path);
       });
-    } catch (error) {
-      debugPrint("Image picker error: $error");
+    } catch (e) {
+      debugPrint('Image picker error: $e');
+
+      if (!mounted) return;
+
+      PopUpMessages().showErrorSnackBar(
+        context,
+        'Failed to select image. Please try again.',
+      );
     }
   }
 
@@ -1169,15 +1203,13 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
         context,
         MaterialPageRoute(builder: (context) => MainScreen()),
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint("❌ Post creation error: $e");
+      debugPrint("📌 Stack trace: $stackTrace");
+
       if (!mounted) return;
 
-      PopUpMessages().showErrorSnackBar(
-        context,
-        "Failed to add post. Please try again.",
-      );
-
-      debugPrint("Post creation error: $e");
+      PopUpMessages().showErrorSnackBar(context, "Failed to add post: $e");
     } finally {
       if (mounted) {
         setState(() {
