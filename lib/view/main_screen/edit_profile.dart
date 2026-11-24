@@ -180,7 +180,13 @@ class _EditProfileState extends State<EditProfile> {
 
       if (image == null) return;
 
+      // Read and retain image bytes immediately after picking.
+      // Uploading later must not depend on Android's temporary cache path.
       final bytes = await image.readAsBytes();
+
+      if (bytes.isEmpty) {
+        throw Exception('Selected image is empty.');
+      }
 
       if (!mounted) return;
 
@@ -210,6 +216,7 @@ class _EditProfileState extends State<EditProfile> {
   }
 
   // SAVE PROFILE
+
   Future<void> _saveChanges() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -224,17 +231,35 @@ class _EditProfileState extends State<EditProfile> {
     setState(() => isSaving = true);
 
     try {
+      // Get Firestore User ID
+      final String userId = widget.userData.userId;
+
+      debugPrint('Auth UID: ${currentUser.uid}');
+      debugPrint('Firestore User ID: $userId');
+
+      // Validate User ID
+      if (userId.isEmpty || userId != currentUser.uid) {
+        throw Exception('User ID mismatch. Please login again.');
+      }
+
       String photoUrl = widget.userData.photoUrl;
 
-      // Upload selected image to Cloudinary
+      // Upload selected image using the bytes saved at selection time.
+      // Do not re-read the temporary picker file after waiting.
       if (selectedImage != null) {
-        final uploadResult = await CloudinaryService.uploadImage(
-          selectedImage!,
+        if (selectedImageBytes == null || selectedImageBytes!.isEmpty) {
+          throw Exception('Selected profile image data is unavailable.');
+        }
+
+        final uploadResult = await CloudinaryService.uploadBytes(
+          bytes: selectedImageBytes!,
+          fileName: selectedImage!.name,
         );
 
         photoUrl = uploadResult['imageUrl'].toString();
       }
 
+      // Prepare updated user data
       final Map<String, dynamic> updatedData = {
         'name': nameController.text.trim(),
         'bio': bioController.text.trim(),
@@ -245,7 +270,12 @@ class _EditProfileState extends State<EditProfile> {
         'githubUrl': _normalizeUrl(githubController.text),
       };
 
-      await UserFirebaseServices().updateUser(currentUser.uid, updatedData);
+      debugPrint('Updating user data: $updatedData');
+
+      // Update Firestore
+      await UserFirebaseServices().updateUser(userId, updatedData);
+
+      debugPrint('Profile updated successfully!');
 
       if (!mounted) return;
 
@@ -258,6 +288,8 @@ class _EditProfileState extends State<EditProfile> {
 
       Navigator.pop(context, true);
     } catch (e) {
+      debugPrint('Profile update failed: $e');
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)

@@ -1,13 +1,15 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/cloudinary/cloudinary_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 
@@ -21,6 +23,8 @@ class PostCreateScreen extends StatefulWidget {
 class _PostCreateScreenState extends State<PostCreateScreen> {
   bool isPost = true;
   XFile? image;
+  Uint8List? imageBytes;
+
   bool isUploading = false;
   String visibility = "Public";
 
@@ -72,20 +76,37 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
   }
 
   // IMAGE PICKER
+
   Future<void> pickImage(ImageSource source, BuildContext context) async {
     try {
       final ImagePicker picker = ImagePicker();
-      final picked = await picker.pickImage(source: source);
+
+      final picked = await picker.pickImage(source: source, imageQuality: 90);
 
       if (picked == null) return;
+
+      // Read and preserve image bytes immediately
+      final bytes = await picked.readAsBytes();
+
+      if (bytes.isEmpty) {
+        throw Exception('Selected image is empty.');
+      }
 
       if (!mounted) return;
 
       setState(() {
-        image = XFile(picked.path);
+        image = picked;
+        imageBytes = bytes;
       });
-    } catch (error) {
-      debugPrint("Image picker error: $error");
+    } catch (e) {
+      debugPrint('Image picker error: $e');
+
+      if (!mounted) return;
+
+      PopUpMessages().showErrorSnackBar(
+        context,
+        'Failed to select image. Please try again.',
+      );
     }
   }
 
@@ -719,11 +740,14 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       borderRadius: BorderRadius.circular(24),
       child: Stack(
         children: [
-          Image.file(
-            File(image!.path),
+          Image.memory(
+            imageBytes!,
             width: double.infinity,
             height: 320,
             fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return const Center(child: Text('Unable to preview image'));
+            },
           ),
           Positioned(
             top: 12,
@@ -754,7 +778,12 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
             top: 12,
             right: 12,
             child: GestureDetector(
-              onTap: () => setState(() => image = null),
+              onTap: () {
+                setState(() {
+                  image = null;
+                  imageBytes = null;
+                });
+              },
               child: Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
@@ -1102,6 +1131,10 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
   Future<void> _createPost() async {
     User currentUser = AuthServices().curruntUserData;
 
+    UserModel? userData = await UserFirebaseServices().getUser(
+      userId: currentUser.uid,
+    );
+
     if (currentUser.isAnonymous) {
       PopUpMessages().showErrorSnackBar(
         context,
@@ -1110,7 +1143,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       return;
     }
 
-    if (image == null || image!.path.isEmpty) {
+    if (image == null || imageBytes == null || imageBytes!.isEmpty) {
       PopUpMessages().showErrorSnackBar(
         context,
         "Please add a photo to continue",
@@ -1126,14 +1159,6 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       return;
     }
 
-    if (currentUser.displayName == null || currentUser.photoURL == null) {
-      PopUpMessages().showErrorSnackBar(
-        context,
-        "Please complete your profile before posting",
-      );
-      return;
-    }
-
     setState(() {
       isUploading = true;
     });
@@ -1141,16 +1166,17 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
     try {
       final now = DateTime.now();
 
-      Map<String, dynamic> imageUrl = await CloudinaryService.uploadImage(
-        image!,
+      final imageUrl = await CloudinaryService.uploadBytes(
+        bytes: imageBytes!,
+        fileName: image!.name,
       );
 
       PostModel post = PostModel(
         id: "1",
         postCaption: _captionController.text.trim(),
         postAddUserId: currentUser.uid,
-        postAddUserName: currentUser.displayName!,
-        postAddUserPhotoUrl: currentUser.photoURL!,
+        postAddUserName: userData!.name,
+        postAddUserPhotoUrl: userData.photoUrl,
         postAddedDate: now,
         postAddedTime: now.timeZoneName,
         postImageUrl: imageUrl['imageUrl'],
@@ -1169,15 +1195,13 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
         context,
         MaterialPageRoute(builder: (context) => MainScreen()),
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint("❌ Post creation error: $e");
+      debugPrint("📌 Stack trace: $stackTrace");
+
       if (!mounted) return;
 
-      PopUpMessages().showErrorSnackBar(
-        context,
-        "Failed to add post. Please try again.",
-      );
-
-      debugPrint("Post creation error: $e");
+      PopUpMessages().showErrorSnackBar(context, "Failed to add post: $e");
     } finally {
       if (mounted) {
         setState(() {

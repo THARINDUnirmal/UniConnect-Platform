@@ -1,14 +1,17 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
-import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/view/settings/settings_screen.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:uniconnect_platform/view/main_screen/edit_profile.dart';
+import 'package:uniconnect_platform/view/single_screens/single_post_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,7 +22,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   int selectedTab = 0;
-  int friendCount = 0;
 
   User currentUser = AuthServices().curruntUserData;
 
@@ -43,7 +45,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   final ScrollController _scrollController = ScrollController();
 
+  // REAL-TIME USER STREAM
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSubscription;
+
   List<PostModel> posts = [];
+  List<PostModel> savedPosts = [];
+
+  bool isSavedLoading = false;
+  bool savedPostsLoaded = false;
+
   DocumentSnapshot<Map<String, dynamic>>? lastDocument;
 
   bool isLoading = false;
@@ -51,43 +61,147 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   final List<String> tabTitles = ["Posts", "Reels", "Saved"];
 
-  // USER DATA
-  Future<void> userDataGet() async {
+  // REAL-TIME USER DATA
+  void userDataGet() {
     final user = FirebaseAuth.instance.currentUser;
+
     if (user == null) return;
 
-    try {
-      final data = await UserFirebaseServices().getUser(userId: user.uid);
+    _userSubscription?.cancel();
 
-      if (!mounted || data == null) return;
+    _userSubscription = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!mounted || !snapshot.exists) return;
 
-      setState(() => userData = data);
-    } catch (e) {
-      debugPrint("Error getting user data: $e");
-    }
+            final data = snapshot.data();
+
+            if (data == null) return;
+
+            data['userId'] = snapshot.id;
+
+            final updatedUser = UserModel.fromJson(data);
+
+            setState(() {
+              userData = updatedUser;
+            });
+          },
+          onError: (error) {
+            debugPrint("User stream error: $error");
+          },
+        );
   }
 
-  // FOLLOWER COUNT
+  Future<void> _openSocialLink(String value) async {
+    if (value.trim().isEmpty) return;
 
-  Future<void> friendCountFunction() async {
+    String url = value.trim();
+
+    if (!url.startsWith('https://') && !url.startsWith('http://')) {
+      url = 'https://$url';
+    }
+
+    final uri = Uri.tryParse(url);
+
+    if (uri == null || !await canLaunchUrl(uri)) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open this link')));
+
+      return;
+    }
+
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildSocialLinks() {
+    final linkedin = userData.linkedinUrl;
+    final github = userData.githubUrl;
+
+    if (linkedin.isEmpty && github.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 0),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          if (linkedin.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(linkedin),
+              icon: const Icon(Icons.work_outline_rounded, size: 17),
+              label: const Text('LinkedIn'),
+            ),
+
+          if (github.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _openSocialLink(github),
+              icon: const Icon(Icons.code_rounded, size: 17),
+              label: const Text('GitHub'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // LOAD SAVED POSTS
+  Future<void> loadSavedPosts() async {
+    if (isSavedLoading || savedPostsLoaded) return;
+
     final user = FirebaseAuth.instance.currentUser;
+
     if (user == null) return;
 
+    setState(() => isSavedLoading = true);
+
     try {
-      final count = await UserFirebaseServices().getFriendCount(
-        currentUserId: user.uid,
-      );
+      final userSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      final rawSavedIds = userSnapshot.data()?['savedPost'];
+
+      final savedIds = rawSavedIds is List
+          ? rawSavedIds
+                .map((id) => id.toString())
+                .where((id) => id.isNotEmpty)
+                .toList()
+          : <String>[];
+
+      final loaded = <PostModel>[];
+
+      for (final postId in savedIds) {
+        final post = await PostFirebaseServices().getPost(postId);
+
+        if (post != null) {
+          loaded.add(post);
+        }
+      }
 
       if (!mounted) return;
 
-      setState(() => friendCount = count);
+      setState(() {
+        savedPosts = loaded;
+        savedPostsLoaded = true;
+      });
     } catch (e) {
-      debugPrint("Error getting friend count: $e");
+      debugPrint('Error loading saved posts: $e');
+    } finally {
+      if (mounted) {
+        setState(() => isSavedLoading = false);
+      }
     }
   }
 
   // USER POSTS PAGINATION
-
   Future<void> loadPosts() async {
     if (isLoading || !hasMore) return;
 
@@ -128,8 +242,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
 
+    // Listen to Firestore user document
     userDataGet();
-    friendCountFunction();
+
     loadPosts();
 
     _scrollController.addListener(_onScroll);
@@ -137,8 +252,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
+    // Cancel Firestore stream
+    _userSubscription?.cancel();
+
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+
     super.dispose();
   }
 
@@ -154,6 +273,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             _buildProfileHeader(),
             _buildProfileInformation(),
+            _buildSocialLinks(),
             _buildStats(),
             _buildEditButton(),
             _buildTabs(),
@@ -175,7 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profileImage = isAnonymous
         ? "https://th.bing.com/th/id/OIP.vmoycMUOmbcs0Vw-1iIdVAHaHa?w=176&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
         : userData.photoUrl.isEmpty
-        ? "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=80"
+        ? "https://www.bing.com/th/id/OIP.dDKYQqVBsG1tIt2uJzEJHwHaHa?w=193&h=193&c=8&rs=1&qlt=90&o=6&dpr=1.3&pid=ImgAns&rm=2"
         : userData.photoUrl;
 
     return SizedBox(
@@ -274,33 +394,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final isAnonymous = currentUser.isAnonymous;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // NAME
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  isAnonymous ? "Anonymous User" : userData.name,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                    color: Color(0xFF18241E),
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.8,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          isAnonymous ? "Anonymous User" : userData.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                            color: Color(0xFF18241E),
+                          ),
+                        ),
+                      ),
+
+                      // Show badge only when verified
+                      if (!isAnonymous && userData.isUserVerified) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 21,
+                          color: AppColors.appLightGreenColor,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-              if (!isAnonymous && userData.isUserVerified) ...[
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.verified_rounded,
-                  size: 21,
-                  color: AppColors.appLightGreenColor,
-                ),
               ],
-            ],
+            ),
           ),
 
           const SizedBox(height: 8),
@@ -343,9 +475,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      "NSBM Green University, Sri Lanka",
-                      style: TextStyle(
+                    Text(
+                      userData.university.isEmpty
+                          ? 'University data not found'
+                          : userData.university,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF343D38),
@@ -353,7 +487,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      "Faculty of Computing",
+                      userData.faculty.isEmpty
+                          ? "Faculty data not found"
+                          : "Faculty of ${userData.faculty}",
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade600,
@@ -414,7 +550,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _statDivider(),
           Expanded(
             child: _statItem(
-              isAnonymous ? "0" : friendCount.toString(),
+              isAnonymous ? "0" : userData.followersCount.toString(),
               "Followers",
             ),
           ),
@@ -467,11 +603,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         width: double.infinity,
         height: 48,
         child: ElevatedButton(
-          onPressed: () {
-            Navigator.push(
+          onPressed: () async {
+            final result = await Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) =>  EditProfile(userData: userData,)),
+              MaterialPageRoute(
+                builder: (_) => EditProfile(userData: userData),
+              ),
             );
+
+            if (result == true) {
+              // Stream automatically updates user data.
+              // No additional fetch required.
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.appDarkGreenColor,
@@ -514,6 +657,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: GestureDetector(
               onTap: () {
                 setState(() => selectedTab = index);
+
+                if (index == 2) {
+                  loadSavedPosts();
+                }
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
@@ -622,14 +769,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    return _emptyState(
-      icon: selectedTab == 1
-          ? Icons.video_library_outlined
-          : Icons.bookmark_border_rounded,
-      title: selectedTab == 1 ? "No reels yet" : "No saved posts",
-      description: selectedTab == 1
-          ? "Your reels will appear here."
-          : "Posts you save will be shown here.",
+    // REELS
+    if (selectedTab == 1) {
+      return _emptyState(
+        icon: Icons.video_library_outlined,
+        title: "No reels yet",
+        description: "Your reels will appear here.",
+      );
+    }
+
+    // SAVED POSTS
+    if (isSavedLoading && savedPosts.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(45),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (savedPosts.isEmpty) {
+      return _emptyState(
+        icon: Icons.bookmark_border_rounded,
+        title: "No saved posts",
+        description: "Posts you save will be shown here.",
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        int crossAxisCount = 3;
+
+        if (constraints.maxWidth >= 900) {
+          crossAxisCount = 5;
+        } else if (constraints.maxWidth >= 600) {
+          crossAxisCount = 4;
+        }
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(top: 12),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: 5,
+            mainAxisSpacing: 5,
+            childAspectRatio: 0.88,
+          ),
+          itemCount: savedPosts.length,
+          itemBuilder: (context, index) {
+            return _postGridItem(savedPosts[index]);
+          },
+        );
+      },
     );
   }
 
@@ -637,35 +827,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _postGridItem(PostModel post) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        color: Colors.grey.shade100,
-        child: post.postImageUrl.isNotEmpty
-            ? Image.network(
-                post.postImageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => SinglePostPage(post: post)),
+          );
+        },
+        child: Container(
+          color: Colors.grey.shade100,
+          child: post.postImageUrl.isNotEmpty
+              ? Image.network(
+                  post.postImageUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
 
-                  return Container(
-                    color: Colors.grey.shade100,
-                    child: const Center(
-                      child: SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    return Container(
+                      color: Colors.grey.shade100,
+                      child: const Center(
+                        child: SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return Icon(
-                    Icons.image_not_supported_outlined,
-                    color: Colors.grey.shade400,
-                    size: 30,
-                  );
-                },
-              )
-            : Icon(Icons.image_outlined, color: Colors.grey.shade400, size: 30),
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(
+                      Icons.image_not_supported_outlined,
+                      color: Colors.grey.shade400,
+                      size: 30,
+                    );
+                  },
+                )
+              : Icon(
+                  Icons.image_outlined,
+                  color: Colors.grey.shade400,
+                  size: 30,
+                ),
+        ),
       ),
     );
   }

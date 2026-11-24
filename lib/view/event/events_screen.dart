@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/event_model.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/event_firebase_services.dart';
-import 'package:uniconnect_platform/view/events/single_event_screen.dart';
-import 'package:uniconnect_platform/view/single_screens/add_event_dialog.dart';
+import 'package:uniconnect_platform/view/event/add_event_dialog.dart';
+import 'package:uniconnect_platform/view/event/single_event_screen.dart';
 
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});

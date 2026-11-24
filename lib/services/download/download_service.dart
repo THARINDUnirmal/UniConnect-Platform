@@ -1,6 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:file_saver/file_saver.dart';
 import 'package:uniconnect_platform/utils/messages/pop_up_messages.dart';
 
 class DownloadService {
@@ -9,28 +11,57 @@ class DownloadService {
     String imageUrl,
   ) async {
     try {
-      final dio = Dio();
-
-      final directory = await getApplicationDocumentsDirectory();
-
-      final fileName = imageUrl.split('/').last.split('?').first;
-
-      final savePath = '${directory.path}/$fileName';
-
-      await dio.download(
+      final response = await Dio().get<List<int>>(
         imageUrl,
-        savePath,
-        onReceiveProgress: (received, total) {
-          if (total != -1) {
-            print('${(received / total * 100).toStringAsFixed(0)}%');
-          }
-        },
+        options: Options(responseType: ResponseType.bytes),
       );
 
-      print('Image downloaded: $savePath');
-      PopUpMessages().showSuccessSnackBar(context, "Image downloaded");
+      if (response.data == null || response.data!.isEmpty) {
+        throw Exception("Image download failed");
+      }
+
+      final Uint8List imageBytes = Uint8List.fromList(response.data!);
+
+      // Get image extension from URL
+      final uri = Uri.parse(imageUrl);
+      String fileName = uri.pathSegments.isNotEmpty
+          ? uri.pathSegments.last
+          : 'uniconnect_image.jpg';
+
+      String extension = fileName.contains('.')
+          ? fileName.split('.').last.toLowerCase()
+          : 'jpg';
+
+      if (!['jpg', 'jpeg', 'png', 'webp', 'gif'].contains(extension)) {
+        extension = 'jpg';
+      }
+
+      // Remove extension from name
+      fileName = fileName.contains('.')
+          ? fileName.substring(0, fileName.lastIndexOf('.'))
+          : fileName;
+
+      // Save to public Downloads folder
+      await FileSaver.instance.saveToDownloads(
+        name: fileName,
+        bytes: imageBytes,
+        fileExtension: extension,
+        mimeType: MimeType.custom,
+        customMimeType: 'image/$extension',
+        subfolder: 'UniConnect',
+      );
+
+      if (!context.mounted) return;
+
+      PopUpMessages().showSuccessSnackBar(
+        context,
+        "Image downloaded successfully!",
+      );
     } catch (e) {
-      print('Download failed: $e');
+      debugPrint('Download failed: $e');
+
+      if (!context.mounted) return;
+
       PopUpMessages().showErrorSnackBar(context, "Download failed");
     }
   }
