@@ -143,7 +143,7 @@ class _SelectLoginScreenState extends State<SelectLoginScreen> {
                                   userEmail: user.email ?? "No Email",
                                   savedJobs: [],
                                   userFriends: [],
-                                  isUserVerified: true,
+                                  isUserVerified: false,
                                   accountCreateDate: DateTime.now(),
                                 );
                                 await saveUserData(userData: userD);
