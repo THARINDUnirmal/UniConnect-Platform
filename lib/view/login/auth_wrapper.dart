@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 
 import 'package:uniconnect_platform/view/main_screen/main_screen.dart';
 import 'package:uniconnect_platform/view/onboarding_screens/splash_screen.dart';
@@ -27,6 +28,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     return isFirstTime;
   }
 
+  // Check account status only for registered users
   Future<bool> checkAccountStatus(String userId) async {
     final userDoc = await FirebaseFirestore.instance
         .collection('users')
@@ -40,17 +42,29 @@ class _AuthWrapperState extends State<AuthWrapper> {
     return userDoc.data()?['isDisabled'] == true;
   }
 
+  Future<void> _logout({required BuildContext context}) async {
+    await AuthServices().logOut(context: context);
+    if (context.mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => AuthWrapper()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
+        // Authentication loading
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
 
+        // Authentication error
         if (snapshot.hasError) {
           return Scaffold(body: Center(child: Text(snapshot.error.toString())));
         }
@@ -59,6 +73,13 @@ class _AuthWrapperState extends State<AuthWrapper> {
         if (snapshot.hasData) {
           final user = snapshot.data!;
 
+          // Anonymous user
+          // No Firestore document checking or saving
+          if (user.isAnonymous) {
+            return const MainScreen();
+          }
+
+          // Registered user - check account status
           return FutureBuilder<bool>(
             future: checkAccountStatus(user.uid),
             builder: (context, statusSnapshot) {
@@ -70,21 +91,38 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
               if (statusSnapshot.hasError) {
                 return Scaffold(
-                  body: Center(
-                    child: Text(
-                      'Unable to verify account status.\n'
-                      'Please try again.\n\n'
-                      '${statusSnapshot.error}',
-                      textAlign: TextAlign.center,
-                    ),
+                  body: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Center(
+                        child: Text(
+                          'Unable to verify account status.\n'
+                          'Please try again.\n\n'
+                          '${statusSnapshot.error}',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            await _logout(context: context);
+                          },
+                          child: const Text('Logout'),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }
 
+              // Suspended registered user
               if (statusSnapshot.data == true) {
                 return const SuspendedAccountScreen();
               }
 
+              // Active registered user
               return const MainScreen();
             },
           );
@@ -121,8 +159,14 @@ class _AuthWrapperState extends State<AuthWrapper> {
 class SuspendedAccountScreen extends StatelessWidget {
   const SuspendedAccountScreen({super.key});
 
-  Future<void> _logout() async {
-    await FirebaseAuth.instance.signOut();
+  Future<void> _logout({required BuildContext context}) async {
+    await AuthServices().logOut(context: context);
+    if (context.mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => AuthWrapper()),
+      );
+    }
   }
 
   @override
@@ -158,7 +202,9 @@ class SuspendedAccountScreen extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: _logout,
+                    onPressed: () async {
+                      await _logout(context: context);
+                    },
                     child: const Text('Logout'),
                   ),
                 ),

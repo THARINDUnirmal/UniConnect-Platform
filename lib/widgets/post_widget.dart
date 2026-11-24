@@ -77,7 +77,7 @@ class _PostWidgetState extends State<PostWidget> {
 
     _userSubscription = FirebaseFirestore.instance
         .collection('users')
-        .doc(user.uid)
+        .doc(widget.postData.postAddUserId)
         .snapshots()
         .listen(
           (snapshot) {
