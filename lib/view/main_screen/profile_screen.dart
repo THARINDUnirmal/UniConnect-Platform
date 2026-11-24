@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -44,10 +46,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   final ScrollController _scrollController = ScrollController();
 
+  // REAL-TIME USER STREAM
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSubscription;
+
   List<PostModel> posts = [];
   List<PostModel> savedPosts = [];
+
   bool isSavedLoading = false;
   bool savedPostsLoaded = false;
+
   DocumentSnapshot<Map<String, dynamic>>? lastDocument;
 
   bool isLoading = false;
@@ -55,20 +62,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   final List<String> tabTitles = ["Posts", "Reels", "Saved"];
 
-  // USER DATA
-  Future<void> userDataGet() async {
+  // REAL-TIME USER DATA
+  void userDataGet() {
     final user = FirebaseAuth.instance.currentUser;
+
     if (user == null) return;
 
-    try {
-      final data = await UserFirebaseServices().getUser(userId: user.uid);
+    _userSubscription?.cancel();
 
-      if (!mounted || data == null) return;
+    _userSubscription = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!mounted || !snapshot.exists) return;
 
-      setState(() => userData = data);
-    } catch (e) {
-      debugPrint("Error getting user data: $e");
-    }
+            final data = snapshot.data();
+
+            if (data == null) return;
+
+            data['userId'] = snapshot.id;
+
+            final updatedUser = UserModel.fromJson(data);
+
+            setState(() {
+              userData = updatedUser;
+            });
+          },
+          onError: (error) {
+            debugPrint("User stream error: $error");
+          },
+        );
   }
 
   Future<void> _openSocialLink(String value) async {
@@ -88,6 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Could not open this link')));
+
       return;
     }
 
@@ -114,6 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: const Icon(Icons.work_outline_rounded, size: 17),
               label: const Text('LinkedIn'),
             ),
+
           if (github.isNotEmpty)
             OutlinedButton.icon(
               onPressed: () => _openSocialLink(github),
@@ -125,11 +152,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // LOAD SAVED POSTS (IDs stored in UserModel.savedPost)
+  // LOAD SAVED POSTS
   Future<void> loadSavedPosts() async {
     if (isSavedLoading || savedPostsLoaded) return;
 
     final user = FirebaseAuth.instance.currentUser;
+
     if (user == null) return;
 
     setState(() => isSavedLoading = true);
@@ -141,6 +169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .get();
 
       final rawSavedIds = userSnapshot.data()?['savedPost'];
+
       final savedIds = rawSavedIds is List
           ? rawSavedIds
                 .map((id) => id.toString())
@@ -149,12 +178,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           : <String>[];
 
       final loaded = <PostModel>[];
+
       for (final postId in savedIds) {
         final post = await PostFirebaseServices().getPost(postId);
-        if (post != null) loaded.add(post);
+
+        if (post != null) {
+          loaded.add(post);
+        }
       }
 
       if (!mounted) return;
+
       setState(() {
         savedPosts = loaded;
         savedPostsLoaded = true;
@@ -162,12 +196,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       debugPrint('Error loading saved posts: $e');
     } finally {
-      if (mounted) setState(() => isSavedLoading = false);
+      if (mounted) {
+        setState(() => isSavedLoading = false);
+      }
     }
   }
 
   // USER POSTS PAGINATION
-
   Future<void> loadPosts() async {
     if (isLoading || !hasMore) return;
 
@@ -208,7 +243,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
 
+    // Listen to Firestore user document
     userDataGet();
+
     loadPosts();
 
     _scrollController.addListener(_onScroll);
@@ -216,8 +253,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
+    // Cancel Firestore stream
+    _userSubscription?.cancel();
+
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+
     super.dispose();
   }
 
@@ -354,24 +395,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final isAnonymous = currentUser.isAnonymous;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // NAME
+          // NAME + VERIFIED BADGE
           Row(
             children: [
               Flexible(
-                child: Text(
-                  isAnonymous ? "Anonymous User" : userData.name,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                    color: Color(0xFF18241E),
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.65,
+                  child: Text(
+                    overflow: TextOverflow.ellipsis,
+                    isAnonymous ? "Anonymous User" : userData.name,
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                      color: Color(0xFF18241E),
+                    ),
                   ),
                 ),
               ),
+
+              // Show badge only when verified
               if (!isAnonymous && userData.isUserVerified) ...[
                 const SizedBox(width: 6),
                 Icon(
@@ -544,7 +591,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // EDIT PROFILE BUTTON
-
   Widget _buildEditButton() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
@@ -561,7 +607,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             );
 
             if (result == true) {
-              await userDataGet();
+              // Stream automatically updates user data.
+              // No additional fetch required.
             }
           },
           style: ElevatedButton.styleFrom(
@@ -605,7 +652,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: GestureDetector(
               onTap: () {
                 setState(() => selectedTab = index);
-                if (index == 2) loadSavedPosts();
+
+                if (index == 2) {
+                  loadSavedPosts();
+                }
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
@@ -714,7 +764,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    // REELS tab is intentionally left as the existing placeholder for now.
+    // REELS
     if (selectedTab == 1) {
       return _emptyState(
         icon: Icons.video_library_outlined,
@@ -723,7 +773,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    // SAVED POSTS tab
+    // SAVED POSTS
     if (isSavedLoading && savedPosts.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(45),
@@ -742,6 +792,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         int crossAxisCount = 3;
+
         if (constraints.maxWidth >= 900) {
           crossAxisCount = 5;
         } else if (constraints.maxWidth >= 600) {
@@ -759,7 +810,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             childAspectRatio: 0.88,
           ),
           itemCount: savedPosts.length,
-          itemBuilder: (context, index) => _postGridItem(savedPosts[index]),
+          itemBuilder: (context, index) {
+            return _postGridItem(savedPosts[index]);
+          },
         );
       },
     );

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -11,28 +12,33 @@ class CloudinaryService {
 
   static const List<String> allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
+  // Compatibility method if another screen still passes XFile
   static Future<Map<String, dynamic>> uploadImage(XFile image) async {
+    final bytes = await image.readAsBytes();
+
+    return uploadBytes(bytes: bytes, fileName: image.name);
+  }
+
+  // Recommended method: upload saved bytes, not a temporary file path
+  static Future<Map<String, dynamic>> uploadBytes({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
     try {
-      // Get extension from image file
-      final extension = image.name.split('.').last.toLowerCase();
+      final extension = fileName.split('.').last.toLowerCase();
 
       if (!allowedExtensions.contains(extension)) {
         throw Exception('Only JPG, PNG and WEBP images are allowed.');
       }
 
-      // Read image bytes
-      final bytes = await image.readAsBytes();
-
       if (bytes.isEmpty) {
-        throw Exception('Selected image is empty.');
+        throw Exception('Image is empty.');
       }
 
-      // Check image size
       if (bytes.length > maxFileSize) {
         throw Exception('Image size must be less than 5 MB.');
       }
 
-      // Cloudinary upload endpoint
       final uri = Uri.parse(
         'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
       );
@@ -41,36 +47,37 @@ class CloudinaryService {
 
       request.fields['upload_preset'] = uploadPreset;
 
-      // Correct MultipartFile.fromBytes usage
       request.files.add(
-        http.MultipartFile.fromBytes('file', bytes, filename: image.name),
+        http.MultipartFile.fromBytes('file', bytes, filename: fileName),
       );
 
-      // Send request
       final streamedResponse = await request.send();
-
       final responseBody = await streamedResponse.stream.bytesToString();
 
-      final data = jsonDecode(responseBody);
+      final dynamic decoded = jsonDecode(responseBody);
+
+      if (decoded is! Map<String, dynamic>) {
+        throw Exception('Invalid Cloudinary response.');
+      }
 
       if (streamedResponse.statusCode == 200 ||
           streamedResponse.statusCode == 201) {
-        final imageUrl = data['secure_url'];
-        final publicId = data['public_id'];
+        final imageUrl = decoded['secure_url'];
+        final publicId = decoded['public_id'];
 
         if (imageUrl == null || publicId == null) {
           throw Exception('Cloudinary image URL or public ID is missing.');
         }
 
         return {'imageUrl': imageUrl, 'publicId': publicId};
-      } else {
-        final errorMessage =
-            data['error']?['message'] ?? 'Cloudinary upload failed';
-
-        throw Exception(errorMessage);
       }
+
+      throw Exception(
+        decoded['error']?['message'] ?? 'Cloudinary upload failed.',
+      );
     } catch (e) {
-      throw Exception('Cloudinary upload error: $e');
+      // Preserve the actual error for debugging
+      rethrow;
     }
   }
 }

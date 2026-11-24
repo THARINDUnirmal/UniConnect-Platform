@@ -12,6 +12,7 @@ class UserModel {
   final String photoUrl;
   final bool isUserVerified;
   final String backgroundImageUrl;
+  final bool isDisabled;
 
   final int followersCount;
   final int followingCount;
@@ -35,6 +36,7 @@ class UserModel {
     required this.name,
     required this.university,
     this.faculty = '',
+    this.isDisabled = false,
     required this.photoUrl,
     required this.bio,
     required this.followersCount,
@@ -68,6 +70,7 @@ class UserModel {
       userEmail: (json['userEmail'] ?? '').toString(),
 
       university: (json['university'] ?? '').toString(),
+      isDisabled: json['isDisabled'] == true,
 
       faculty: (json['faculty'] ?? '').toString(),
 
@@ -134,6 +137,7 @@ class UserModel {
       'name': name,
       'nameSearch': nameSearch,
       'bio': bio,
+      'isDisabled': isDisabled,
       'userEmail': userEmail,
       'university': university,
       'faculty': faculty,

@@ -55,7 +55,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           width: MediaQuery.of(context).size.width * 0.65,
           height: MediaQuery.of(context).size.height * 0.1,
           child: Transform.translate(
-            offset: Offset(-65, 13),
+            offset: const Offset(-65, 13),
             child: Image.asset(
               "assets/images/uni connect text.png",
               width: MediaQuery.of(context).size.width * 0.9,
@@ -63,7 +63,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         ),
-        Spacer(),
+        const Spacer(),
         _headerButton(icon: Icons.notifications_none_rounded, onTap: () {}),
         const SizedBox(width: 8),
         _headerButton(icon: Icons.search_rounded, onTap: () {}),
@@ -116,60 +116,57 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  // CATEGORY FILTERS
+  // CATEGORY FILTERS - NO HORIZONTAL SCROLL
   Widget _buildCategories() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          filterWidget(
-            onTap: () {
-              setState(() => index = 0);
-            },
-            selected: index == 0,
-            text: "All",
-            iconUrl: "assets/icons/compass.svg",
-          ),
-          filterWidget(
-            onTap: () => _navigateTo(1),
-            selected: index == 1,
-            text: "Groups",
-            iconUrl: "assets/icons/group.svg",
-          ),
-          filterWidget(
-            onTap: () => _navigateTo(2),
-            selected: index == 2,
-            text: "Jobs",
-            iconUrl: "assets/icons/briefcase-business.svg",
-          ),
-          filterWidget(
-            onTap: () => _navigateTo(3),
-            selected: index == 3,
-            text: "Games",
-            iconUrl: "assets/icons/gamepad.svg",
-          ),
-          filterWidget(
-            onTap: () => _navigateTo(4),
-            selected: index == 4,
-            text: "Events",
-            iconUrl: "assets/icons/calendar-days.svg",
-          ),
-        ],
-      ),
+    return Wrap(
+      spacing: 9,
+      runSpacing: 10,
+      children: [
+        filterWidget(
+          onTap: () {
+            setState(() => index = 0);
+          },
+          selected: index == 0,
+          text: "All",
+          iconUrl: "assets/icons/compass.svg",
+        ),
+        filterWidget(
+          onTap: () => _navigateTo(1),
+          selected: index == 1,
+          text: "Chats",
+          iconUrl: "assets/icons/message-circle.svg",
+        ),
+        filterWidget(
+          onTap: () => _navigateTo(2),
+          selected: index == 2,
+          text: "Jobs",
+          iconUrl: "assets/icons/briefcase-business.svg",
+        ),
+        filterWidget(
+          onTap: () => _navigateTo(3),
+          selected: index == 3,
+          text: "Games",
+          iconUrl: "assets/icons/gamepad.svg",
+        ),
+        filterWidget(
+          onTap: () => _navigateTo(4),
+          selected: index == 4,
+          text: "Events",
+          iconUrl: "assets/icons/calendar-days.svg",
+        ),
+      ],
     );
   }
 
   // UNIVERSITY BANNER
-
   Widget _buildUniversityBanner() {
     return ClipRRect(
-      borderRadius: BorderRadiusGeometry.circular(20),
+      borderRadius: BorderRadius.circular(20),
       child: Image.asset("assets/images/university.png", fit: BoxFit.cover),
     );
   }
 
   // SECTION HEADER
-
   Widget _sectionHeader({
     required String title,
     required String subtitle,
@@ -215,33 +212,45 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  // POPULAR GROUPS
-
-  Widget _buildPopularGroups(double cardWidth) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          groupCard(
-            groupName: "Computer Science",
-            imageUrl: "https://tse2.mm.bing.net/th/id/OIP.8mpvkgeRcr4ceW9IdbVPLgHaHW?r=0&pid=ImgDet&w=184&h=182&c=7&dpr=1.3&o=7&rm=3",
-            memberCount: "1.5k",
-            cardWidth: cardWidth,
-          ),
-          groupCard(
-            groupName: "Flutter Developers",
-            imageUrl: "https://th.bing.com/th?q=Flutter+App+Logo+Icon&w=120&h=120&c=1&rs=1&qlt=70&r=0&o=7&cb=1&dpr=1.3&pid=InlineBlock&rm=3&mkt=en-WW&cc=LK&setlang=en&adlt=moderate&t=1&mw=247",
-            memberCount: "1.9k",
-            cardWidth: cardWidth,
-          ),
-          groupCard(
-            groupName: "Job Opportunities",
-            imageUrl: "https://th.bing.com/th/id/OIP.davcDlBGs4gGtv9IfYAQogHaE8?w=237&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-            memberCount: "1.5k",
-            cardWidth: cardWidth,
-          ),
-        ],
-      ),
+  // POPULAR GAMES
+  Widget _buildPopularGames(double cardWidth) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        gameCard(
+          gameName: "Bug Hunter",
+          description: "Find bugs and test your coding skills.",
+          icon: Icons.bug_report_rounded,
+          cardWidth: cardWidth,
+          gradientColors: const [Color(0xFF144D35), Color(0xFF2E7D32)],
+          onTap: () => _navigateTo(3),
+        ),
+        gameCard(
+          gameName: "Logic Maze",
+          description: "Solve puzzles and find your way out.",
+          icon: Icons.psychology_alt_rounded,
+          cardWidth: cardWidth,
+          gradientColors: const [Color(0xFF174E70), Color(0xFF258BB3)],
+          onTap: () => _navigateTo(3),
+        ),
+        gameCard(
+          gameName: "Binary Blitz",
+          description: "Challenge yourself with binary numbers.",
+          icon: Icons.memory_rounded,
+          cardWidth: cardWidth,
+          gradientColors: const [Color(0xFF53328B), Color(0xFF8863D9)],
+          onTap: () => _navigateTo(3),
+        ),
+        gameCard(
+          gameName: "Code Clash",
+          description: "Put your programming knowledge to the test.",
+          icon: Icons.code_rounded,
+          cardWidth: cardWidth,
+          gradientColors: const [Color(0xFF9B4A20), Color(0xFFDF853C)],
+          onTap: () => _navigateTo(3),
+        ),
+      ],
     );
   }
 
@@ -253,7 +262,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE9EEE9)),
+        border: Border.all(color: Color(0xFFE9EEE9)),
       ),
       child: Column(
         children: [
@@ -291,7 +300,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   // RESPONSIVE MAIN UI
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -303,11 +311,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
             final contentWidth = screenWidth > 900 ? 850.0 : screenWidth;
 
-            final groupCardWidth = screenWidth < 500
-                ? 220.0
+            final horizontalPadding = screenWidth < 600 ? 16.0 : 24.0;
+
+            final availableWidth = contentWidth - (horizontalPadding * 2);
+
+            final gameCardWidth = screenWidth < 500
+                ? (availableWidth - 12) / 2
                 : screenWidth < 800
-                ? 245.0
-                : 265.0;
+                ? (availableWidth - 12) / 2
+                : (availableWidth - 24) / 3;
 
             return Center(
               child: SizedBox(
@@ -316,7 +328,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   physics: const BouncingScrollPhysics(),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: screenWidth < 600 ? 16 : 24,
+                      horizontal: horizontalPadding,
                       vertical: 12,
                     ),
                     child: Column(
@@ -328,27 +340,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
                         const SizedBox(height: 22),
 
+                        // CATEGORY FILTERS
                         _buildCategories(),
 
                         const SizedBox(height: 22),
 
+                        // UNIVERSITY BANNER
                         _buildUniversityBanner(),
 
                         const SizedBox(height: 28),
 
+                        // POPULAR GAMES SECTION
                         _sectionHeader(
-                          title: "Popular Groups",
-                          subtitle: "Find your people and join the community",
+                          title: "Popular Games",
+                          subtitle: "Play, learn and challenge yourself",
                           action: "See all",
-                          onAction: () => _navigateTo(1),
+                          onAction: () => _navigateTo(3),
                         ),
 
                         const SizedBox(height: 16),
 
-                        _buildPopularGroups(groupCardWidth),
+                        _buildPopularGames(gameCardWidth),
 
                         const SizedBox(height: 30),
 
+                        // TRENDING POSTS
                         _sectionHeader(
                           title: "Trending Posts",
                           subtitle: "Discover what's happening around you",
@@ -372,178 +388,182 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 }
 
-// GROUP CARD
-Widget groupCard({
-  required String groupName,
-  required String imageUrl,
-  required String memberCount,
+// GAME CARD
+Widget gameCard({
+  required String gameName,
+  required String description,
+  required IconData icon,
   required double cardWidth,
+  required List<Color> gradientColors,
+  required VoidCallback onTap,
 }) {
-  return Container(
+  return SizedBox(
     width: cardWidth,
-    margin: const EdgeInsets.only(right: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(21),
-      border: Border.all(color: const Color(0xFFE9EEE9)),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.025),
-          blurRadius: 15,
-          offset: const Offset(0, 5),
-        ),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // GROUP IMAGE
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: Image.network(
-            imageUrl,
-            width: 90,
-            height: 90,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return Container(
-                width: 90,
-                height: 90,
-                decoration: const BoxDecoration(color: Color(0xFFEAF5EC)),
-                child: const Icon(
-                  Icons.groups_rounded,
-                  size: 35,
-                  color: Color(0xFF2E7D32),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          height: 218,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE9EEE9)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.025),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // GAME ICON
+              Container(
+                width: double.infinity,
+                height: 92,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: gradientColors,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              );
-            },
-          ),
-        ),
-
-        const SizedBox(height: 13),
-
-        // GROUP NAME
-        SizedBox(
-          height: 42,
-          child: Center(
-            child: Text(
-              groupName,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF202720),
-                height: 1.3,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -12,
+                      top: -12,
+                      child: Icon(
+                        Icons.circle,
+                        size: 75,
+                        color: Colors.white.withOpacity(0.06),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Icon(icon, size: 42, color: Colors.white),
+                    ),
+                    Positioned(
+                      right: 9,
+                      bottom: 8,
+                      child: Icon(
+                        Icons.play_circle_fill_rounded,
+                        size: 21,
+                        color: Colors.white.withOpacity(0.85),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        ),
 
-        const SizedBox(height: 8),
+              const SizedBox(height: 12),
 
-        // MEMBER COUNT
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SvgPicture.asset(
-              "assets/icons/group.svg",
-              width: 16,
-              colorFilter: const ColorFilter.mode(
-                Colors.black45,
-                BlendMode.srcIn,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                "$memberCount members",
+              // GAME NAME
+              Text(
+                gameName,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF202720),
                 ),
               ),
-            ),
-          ],
-        ),
 
-        const SizedBox(height: 15),
+              const SizedBox(height: 5),
 
-        // JOIN BUTTON
-        SizedBox(
-          width: double.infinity,
-          height: 39,
-          child: ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEAF5EC),
-              foregroundColor: const Color(0xFF2E7D32),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+              // DESCRIPTION
+              Expanded(
+                child: Text(
+                  description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.4,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
               ),
-            ),
-            child: const Text(
-              "Join Group",
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-            ),
+
+              // PLAY BUTTON
+              Row(
+                children: [
+                  const Text(
+                    "Play now",
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2E7D32),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14,
+                    color: Color(0xFF2E7D32),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     ),
   );
 }
 
-// CATEGORY FILTER
-
+// CATEGORY FILTER CHIP
 Widget filterWidget({
   required String text,
   required String iconUrl,
   required bool selected,
   required VoidCallback? onTap,
 }) {
-  return Padding(
-    padding: const EdgeInsets.only(right: 9),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(30),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 17),
-        height: 43,
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF2E7D32) : const Color(0xFFEAF5EC),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: selected ? Colors.transparent : const Color(0xFFDCEBDD),
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(30),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.symmetric(horizontal: 17),
+      height: 43,
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFF2E7D32) : const Color(0xFFEAF5EC),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: selected ? Colors.transparent : const Color(0xFFDCEBDD),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            iconUrl,
+            width: 17,
+            colorFilter: ColorFilter.mode(
+              selected ? Colors.white : const Color(0xFF2E7D32),
+              BlendMode.srcIn,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SvgPicture.asset(
-              iconUrl,
-              width: 17,
-              colorFilter: ColorFilter.mode(
-                selected ? Colors.white : const Color(0xFF2E7D32),
-                BlendMode.srcIn,
-              ),
+          const SizedBox(width: 7),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: selected ? Colors.white : const Color(0xFF2E7D32),
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(width: 7),
-            Text(
-              text,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: selected ? Colors.white : const Color(0xFF2E7D32),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
