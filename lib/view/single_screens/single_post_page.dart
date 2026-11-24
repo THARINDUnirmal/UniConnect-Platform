@@ -9,6 +9,7 @@ import 'package:uniconnect_platform/services/download/download_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/widgets/report_bottom_sheet.dart';
 
 class SinglePostPage extends StatefulWidget {
   final PostModel post;
@@ -329,7 +330,7 @@ class _SinglePostPageState extends State<SinglePostPage> {
       onSelected: (value) {
         switch (value) {
           case 'report':
-            _reportPost();
+            ReportBottomSheet.show(context, widget.post);
             break;
           case 'delete':
             _confirmDelete();
