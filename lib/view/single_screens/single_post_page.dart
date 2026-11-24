@@ -1,8 +1,15 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
+import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/download/download_service.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
+import 'package:uniconnect_platform/utils/app_colors.dart';
+import 'package:uniconnect_platform/widgets/report_bottom_sheet.dart';
 
 class SinglePostPage extends StatefulWidget {
   final PostModel post;
@@ -17,6 +24,61 @@ class _SinglePostPageState extends State<SinglePostPage> {
   bool _isDeleting = false;
 
   static const Color primaryGreen = Color(0xFF2E7D32);
+
+  // REAL-TIME USER STREAM
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSubscription;
+
+  UserModel userData = UserModel(
+    userId: "",
+    name: "",
+    university: "",
+    photoUrl: "",
+    bio: "",
+    followersCount: 0,
+    postCount: 0,
+    followingCount: 0,
+    savedPost: [],
+    backgroundImageUrl: "",
+    userEmail: "",
+    savedJobs: [],
+    userFriends: [],
+    isUserVerified: false,
+    accountCreateDate: DateTime.now(),
+  );
+
+  // REAL-TIME USER DATA
+  void userDataGet() {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return;
+
+    _userSubscription?.cancel();
+
+    _userSubscription = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!mounted || !snapshot.exists) return;
+
+            final data = snapshot.data();
+
+            if (data == null) return;
+
+            data['userId'] = snapshot.id;
+
+            final updatedUser = UserModel.fromJson(data);
+
+            setState(() {
+              userData = updatedUser;
+            });
+          },
+          onError: (error) {
+            debugPrint("User stream error: $error");
+          },
+        );
+  }
 
   bool get _isOwner {
     return AuthServices().curruntUserData.uid == widget.post.postAddUserId;
@@ -44,6 +106,12 @@ class _SinglePostPageState extends State<SinglePostPage> {
         content: Text("Edit post functionality is not available yet."),
       ),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    userDataGet();
   }
 
   // DELETE CONFIRMATION
@@ -262,7 +330,7 @@ class _SinglePostPageState extends State<SinglePostPage> {
       onSelected: (value) {
         switch (value) {
           case 'report':
-            _reportPost();
+            ReportBottomSheet.show(context, widget.post);
             break;
           case 'delete':
             _confirmDelete();
@@ -412,7 +480,7 @@ class _SinglePostPageState extends State<SinglePostPage> {
                       backgroundColor: Colors.grey.shade800,
                       child: ClipOval(
                         child: Image.network(
-                          widget.post.postAddUserPhotoUrl,
+                          userData.photoUrl,
                           width: 46,
                           height: 46,
                           fit: BoxFit.cover,
@@ -434,14 +502,39 @@ class _SinglePostPageState extends State<SinglePostPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          widget.post.postAddUserName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
+                        SizedBox(
+                          width: MediaQuery.of(context).size.width * 0.55,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        userData.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.6,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    // Show badge only when verified
+                                    if (userData.isUserVerified) ...[
+                                      const SizedBox(width: 6),
+                                      Icon(
+                                        Icons.verified_rounded,
+                                        size: 18,
+                                        color: AppColors.appLightGreenColor,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
 

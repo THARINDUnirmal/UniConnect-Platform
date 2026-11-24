@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
-import 'package:uniconnect_platform/services/firebase/firestore/user_firebase_services.dart';
 import 'package:uniconnect_platform/services/firebase/firestore/post_firebase_services.dart';
 import 'package:uniconnect_platform/view/settings/settings_screen.dart';
 import 'package:uniconnect_platform/utils/app_colors.dart';
@@ -296,7 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profileImage = isAnonymous
         ? "https://th.bing.com/th/id/OIP.vmoycMUOmbcs0Vw-1iIdVAHaHa?w=176&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
         : userData.photoUrl.isEmpty
-        ? "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=600&auto=format&fit=crop&q=80"
+        ? "https://www.bing.com/th/id/OIP.dDKYQqVBsG1tIt2uJzEJHwHaHa?w=193&h=193&c=8&rs=1&qlt=90&o=6&dpr=1.3&pid=ImgAns&rm=2"
         : userData.photoUrl;
 
     return SizedBox(
@@ -399,35 +398,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // NAME + VERIFIED BADGE
-          Row(
-            children: [
-              Flexible(
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.65,
-                  child: Text(
-                    overflow: TextOverflow.ellipsis,
-                    isAnonymous ? "Anonymous User" : userData.name,
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
-                      color: Color(0xFF18241E),
-                    ),
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.8,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          isAnonymous ? "Anonymous User" : userData.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                            color: Color(0xFF18241E),
+                          ),
+                        ),
+                      ),
+
+                      // Show badge only when verified
+                      if (!isAnonymous && userData.isUserVerified) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 21,
+                          color: AppColors.appLightGreenColor,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-
-              // Show badge only when verified
-              if (!isAnonymous && userData.isUserVerified) ...[
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.verified_rounded,
-                  size: 21,
-                  color: AppColors.appLightGreenColor,
-                ),
               ],
-            ],
+            ),
           ),
 
           const SizedBox(height: 8),

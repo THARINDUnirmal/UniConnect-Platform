@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uniconnect_platform/utils/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:uniconnect_platform/models/post_model.dart';
@@ -35,6 +38,27 @@ class _PostWidgetState extends State<PostWidget> {
   // CAPTION EXPANSION
   bool _isCaptionExpanded = false;
 
+  // REAL-TIME USER STREAM
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSubscription;
+
+  UserModel userData = UserModel(
+    userId: "",
+    name: "",
+    university: "",
+    photoUrl: "",
+    bio: "",
+    followersCount: 0,
+    postCount: 0,
+    followingCount: 0,
+    savedPost: [],
+    backgroundImageUrl: "",
+    userEmail: "",
+    savedJobs: [],
+    userFriends: [],
+    isUserVerified: false,
+    accountCreateDate: DateTime.now(),
+  );
+
   bool? _isFollowingOverride;
 
   static const Color primaryGreen = Color(0xFF2E7D32);
@@ -42,6 +66,46 @@ class _PostWidgetState extends State<PostWidget> {
   static const Color backgroundColor = Color(0xFFF7F9F7);
 
   String? get currentUserId => FirebaseAuth.instance.currentUser?.uid;
+
+  // REAL-TIME USER DATA
+  void userDataGet() {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return;
+
+    _userSubscription?.cancel();
+
+    _userSubscription = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!mounted || !snapshot.exists) return;
+
+            final data = snapshot.data();
+
+            if (data == null) return;
+
+            data['userId'] = snapshot.id;
+
+            final updatedUser = UserModel.fromJson(data);
+
+            setState(() {
+              userData = updatedUser;
+            });
+          },
+          onError: (error) {
+            debugPrint("User stream error: $error");
+          },
+        );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    userDataGet();
+  }
 
   // PROFILE NAVIGATION
   void _openProfile() {
@@ -569,7 +633,7 @@ class _PostWidgetState extends State<PostWidget> {
               backgroundColor: lightGreen,
               child: ClipOval(
                 child: Image.network(
-                  widget.postData.postAddUserPhotoUrl,
+                  userData.photoUrl,
                   width: 46,
                   height: 46,
                   fit: BoxFit.cover,
@@ -592,14 +656,39 @@ class _PostWidgetState extends State<PostWidget> {
             children: [
               GestureDetector(
                 onTap: _openProfile,
-                child: Text(
-                  widget.postData.postAddUserName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                    color: Color(0xFF202720),
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.55,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                userData.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.6,
+                                  color: Color(0xFF18241E),
+                                ),
+                              ),
+                            ),
+                            // Show badge only when verified
+                            if (userData.isUserVerified) ...[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.verified_rounded,
+                                size: 20,
+                                color: AppColors.appLightGreenColor,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
