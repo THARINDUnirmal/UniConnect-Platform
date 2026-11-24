@@ -56,7 +56,7 @@ class _SinglePostPageState extends State<SinglePostPage> {
 
     _userSubscription = FirebaseFirestore.instance
         .collection('users')
-        .doc(user.uid)
+        .doc(widget.post.postAddUserId)
         .snapshots()
         .listen(
           (snapshot) {

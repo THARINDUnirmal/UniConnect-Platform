@@ -120,9 +120,36 @@ class AuthServices {
 
   //log out
   Future<void> logOut({required BuildContext context}) async {
-    await auth.signOut();
-    await googleSignIn.disconnect();
+    try {
+      final user = auth.currentUser;
 
-    PopUpMessages().showSuccessSnackBar(context, "Log Out Successfull");
+      // Google user
+      if (user != null &&
+          user.providerData.any(
+            (provider) => provider.providerId == 'google.com',
+          )) {
+        try {
+          await googleSignIn.signOut();
+        } catch (e) {
+          debugPrint('Google sign out error: $e');
+        }
+      }
+
+      // Logout all users from Firebase
+      await auth.signOut();
+
+      if (context.mounted) {
+        PopUpMessages().showSuccessSnackBar(context, "Log Out Successful");
+      }
+    } catch (e) {
+      debugPrint('Logout error: $e');
+
+      if (context.mounted) {
+        PopUpMessages().showErrorSnackBar(
+          context,
+          "Logout failed. Please try again.",
+        );
+      }
+    }
   }
 }

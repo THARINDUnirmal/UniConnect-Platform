@@ -5,19 +5,95 @@ import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
 import 'package:uniconnect_platform/view/login/auth_wrapper.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   final UserModel userData;
-  SettingsScreen({super.key, required this.userData});
+  const SettingsScreen({super.key, required this.userData});
 
   static const Color primaryColor = Color(0xFF2563EB);
   static const Color backgroundColor = Color(0xFFF8FAFC);
 
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
   final currentUser = FirebaseAuth.instance.currentUser;
+
+  Future<void> logoutFunction({required BuildContext context}) async {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        height: 370,
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 80,
+              height: 5,
+              decoration: BoxDecoration(
+                color: Colors.redAccent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Lottie.asset(
+              "assets/lotties/Alert 1.json",
+              width: 100,
+              repeat: false,
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              "Logout",
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              "Are you sure you want to logout?",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Colors.grey),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                GestureDetector(
+                  onTap: () async {
+                    await AuthServices().logOut(context: context);
+
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                    }
+
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (context) => AuthWrapper()),
+                    );
+                  },
+                  child: logoutButton("Yes", Colors.red, true),
+                ),
+                InkWell(
+                  onTap: () {
+                    Navigator.pop(context);
+                  },
+                  child: logoutButton("No", Colors.white, false),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: SettingsScreen.backgroundColor,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -64,18 +140,20 @@ class SettingsScreen extends StatelessWidget {
                                       ),
                                     ),
                                   )
-                                : userData.photoUrl.isEmpty
+                                : widget.userData.photoUrl.isEmpty
                                 ? Icon(
                                     Icons.person,
                                     size: 36,
-                                    color: primaryColor,
+                                    color: SettingsScreen.primaryColor,
                                   )
                                 : ClipRRect(
                                     borderRadius: BorderRadiusGeometry.circular(
                                       30,
                                     ),
                                     child: Image(
-                                      image: NetworkImage(userData.photoUrl),
+                                      image: NetworkImage(
+                                        widget.userData.photoUrl,
+                                      ),
                                     ),
                                   ),
                           ),
@@ -91,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     currentUser!.isAnonymous
                                         ? "Anonymous User"
-                                        : userData.name,
+                                        : widget.userData.name,
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
@@ -107,7 +185,7 @@ class SettingsScreen extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     currentUser!.isAnonymous
                                         ? "Anonymous"
-                                        : userData.userEmail,
+                                        : widget.userData.userEmail,
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: Color(0xFF6B7280),
@@ -190,7 +268,8 @@ class SettingsScreen extends StatelessWidget {
                     height: 48,
                     child: OutlinedButton.icon(
                       onPressed: () async {
-                        logoutFunction(context: context);
+                        await logoutFunction(context: context);
+                        setState(() {});
                       },
                       icon: const Icon(Icons.logout, size: 19),
                       label: const Text(
@@ -257,7 +336,7 @@ class SettingsScreen extends StatelessWidget {
             color: const Color(0xFFEFF6FF),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: primaryColor, size: 22),
+          child: Icon(icon, color: SettingsScreen.primaryColor, size: 22),
         ),
         title: Text(
           title,
@@ -311,75 +390,6 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> logoutFunction({required BuildContext context}) async {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (_) => Container(
-      height: 370,
-      padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 80,
-            height: 5,
-            decoration: BoxDecoration(
-              color: Colors.redAccent,
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Lottie.asset(
-            "assets/lotties/Alert 1.json",
-            width: 100,
-            repeat: false,
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            "Logout",
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            "Are you sure you want to logout?",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: Colors.grey),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              InkWell(
-                onTap: () async {
-                  await AuthServices().logOut(context: context);
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                  }
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => AuthWrapper()),
-                  );
-                },
-                child: logoutButton("Yes", Colors.red, true),
-              ),
-              InkWell(
-                onTap: () {
-                  Navigator.pop(context);
-                },
-                child: logoutButton("No", Colors.white, false),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 Widget logoutButton(String text, Color color, bool isYes) {
