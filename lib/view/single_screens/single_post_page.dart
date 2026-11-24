@@ -251,6 +251,7 @@ class _SinglePostPageState extends State<SinglePostPage> {
       );
 
       Navigator.pop(context);
+      setState(() {});
     } catch (e) {
       if (!mounted) return;
 
