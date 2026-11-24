@@ -386,34 +386,41 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // NAME + VERIFIED BADGE
-          Row(
-            children: [
-              Flexible(
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.65,
-                  child: Text(
-                    overflow: TextOverflow.ellipsis,
-                    userData.name.isEmpty ? " " : userData.name,
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
-                      color: Color(0xFF18241E),
-                    ),
+          SizedBox(
+            width: MediaQuery.of(context).size.width * 0.8,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          userData.name.isEmpty ? " " : userData.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                            color: Color(0xFF18241E),
+                          ),
+                        ),
+                      ),
+
+                      // Show badge only when verified
+                      if (userData.isUserVerified) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 21,
+                          color: AppColors.appLightGreenColor,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-
-              if (userData.isUserVerified) ...[
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.verified_rounded,
-                  size: 21,
-                  color: AppColors.appLightGreenColor,
-                ),
               ],
-            ],
+            ),
           ),
 
           const SizedBox(height: 8),
