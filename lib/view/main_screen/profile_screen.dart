@@ -395,7 +395,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final isAnonymous = currentUser.isAnonymous;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -403,13 +403,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Row(
             children: [
               Flexible(
-                child: Text(
-                  isAnonymous ? "Anonymous User" : userData.name,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                    color: Color(0xFF18241E),
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.65,
+                  child: Text(
+                    overflow: TextOverflow.ellipsis,
+                    isAnonymous ? "Anonymous User" : userData.name,
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                      color: Color(0xFF18241E),
+                    ),
                   ),
                 ),
               ),

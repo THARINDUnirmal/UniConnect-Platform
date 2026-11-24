@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import 'package:uniconnect_platform/models/post_model.dart';
 import 'package:uniconnect_platform/models/user_model.dart';
 import 'package:uniconnect_platform/services/firebase/auth/auth_services.dart';
@@ -51,7 +54,212 @@ class _PostWidgetState extends State<PostWidget> {
     );
   }
 
+  // SHARE POST
+  // OPEN SHARE BOTTOM SHEET
+  void _showShareOptions() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: false,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // TOP HANDLE
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // TITLE
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    "Share post",
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF202720),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    "Choose how you want to share this post",
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // COPY IMAGE POST LINK
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  leading: Container(
+                    width: 45,
+                    height: 45,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF5EC),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.link_rounded,
+                      color: primaryGreen,
+                      size: 23,
+                    ),
+                  ),
+                  title: const Text(
+                    "Copy Image Post Link",
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  subtitle: const Text(
+                    "Copy the image URL to your clipboard",
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _copyImagePostLink();
+                  },
+                ),
+
+                const SizedBox(height: 8),
+
+                // WHATSAPP SHARE
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  leading: Container(
+                    width: 45,
+                    height: 45,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F8EE),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.chat_rounded,
+                      color: Color(0xFF25D366),
+                      size: 23,
+                    ),
+                  ),
+                  title: const Text(
+                    "WhatsApp",
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  subtitle: const Text(
+                    "Send the image link through WhatsApp",
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _shareToWhatsApp();
+                  },
+                ),
+
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // COPY IMAGE URL
+  Future<void> _copyImagePostLink() async {
+    final imageUrl = widget.postData.postImageUrl.trim();
+
+    if (imageUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Image link is not available")),
+      );
+      return;
+    }
+
+    try {
+      await Clipboard.setData(ClipboardData(text: imageUrl));
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Image post link copied successfully!"),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Unable to copy image link")),
+      );
+    }
+  }
+
+  // SHARE IMAGE URL THROUGH WHATSAPP
+  Future<void> _shareToWhatsApp() async {
+    final imageUrl = widget.postData.postImageUrl.trim();
+    final caption = widget.postData.postCaption.trim();
+
+    if (imageUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Image link is not available")),
+      );
+      return;
+    }
+
+    // MESSAGE TO SEND
+    final message = caption.isNotEmpty
+        ? "👉Uni Connect Platform👈\n$caption\n\n$imageUrl"
+        : "👉Uni Connect Platform👈\nCheck out this post!\n\n$imageUrl";
+
+    // WHATSAPP URL
+    final whatsappUrl = Uri.parse(
+      'https://wa.me/?text=${Uri.encodeComponent(message)}',
+    );
+
+    try {
+      final launched = await launchUrl(
+        whatsappUrl,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Unable to open WhatsApp")),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Unable to open WhatsApp")));
+    }
+  }
+
   // LIKE FUNCTION
+
   Future<void> _toggleLike() async {
     final userId = currentUserId;
     final currentUser = FirebaseAuth.instance.currentUser;
@@ -475,8 +683,6 @@ class _PostWidgetState extends State<PostWidget> {
               ),
             ),
           ),
-
-          // SEE MORE / SEE LESS
           if (caption.length > 100)
             GestureDetector(
               onTap: () {
@@ -592,8 +798,7 @@ class _PostWidgetState extends State<PostWidget> {
     );
   }
 
-  // COMMENT BUTTON WITH COUNT ABOVE COMMENT TEXT
-  // COMMENT BUTTON WITH GREEN COUNT BADGE
+  // COMMENT BUTTON
   Widget _buildCommentButton() {
     return StreamBuilder<int>(
       stream: _commentService.getCommentCountStream(widget.postData.id),
@@ -631,7 +836,7 @@ class _PostWidgetState extends State<PostWidget> {
                       ],
                     ),
                     Transform.translate(
-                      offset: Offset(70, 10),
+                      offset: const Offset(70, 10),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -673,14 +878,16 @@ class _PostWidgetState extends State<PostWidget> {
           _actionButton(
             icon: Icons.share_outlined,
             label: "Share",
-            onTap: () {},
+            onTap: _showShareOptions,
           ),
+
           _buildSaveButton(),
         ],
       ),
     );
   }
 
+  // MAIN BUILD
   @override
   Widget build(BuildContext context) {
     return Container(

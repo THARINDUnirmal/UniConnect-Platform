@@ -390,13 +390,17 @@ class _OtherUserProfileScreenState extends State<OtherUserProfileScreen> {
           Row(
             children: [
               Flexible(
-                child: Text(
-                  userData.name.isEmpty ? " " : userData.name,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                    color: Color(0xFF18241E),
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.65,
+                  child: Text(
+                    overflow: TextOverflow.ellipsis,
+                    userData.name.isEmpty ? " " : userData.name,
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                      color: Color(0xFF18241E),
+                    ),
                   ),
                 ),
               ),

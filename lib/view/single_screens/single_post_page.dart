@@ -143,6 +143,7 @@ class _SinglePostPageState extends State<SinglePostPage> {
                             ),
                           ),
                           child: const Text(
+                            textAlign: TextAlign.center,
                             "Delete Post",
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),

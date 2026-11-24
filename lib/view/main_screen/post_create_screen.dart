@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +23,8 @@ class PostCreateScreen extends StatefulWidget {
 class _PostCreateScreenState extends State<PostCreateScreen> {
   bool isPost = true;
   XFile? image;
+  Uint8List? imageBytes;
+
   bool isUploading = false;
   String visibility = "Public";
 
@@ -83,35 +85,18 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
 
       if (picked == null) return;
 
-      // Read selected image immediately
+      // Read and preserve image bytes immediately
       final bytes = await picked.readAsBytes();
 
       if (bytes.isEmpty) {
         throw Exception('Selected image is empty.');
       }
 
-      // Preserve original image extension
-      final extension = picked.name.contains('.')
-          ? picked.name.split('.').last.toLowerCase()
-          : 'jpg';
-
-      // Create a separate temporary directory
-      final directory = await Directory.systemTemp.createTemp(
-        'uniconnect_image_',
-      );
-
-      // Create a new image file
-      final newFile = File(
-        '${directory.path}/${DateTime.now().millisecondsSinceEpoch}.$extension',
-      );
-
-      // Save a copy of the selected image
-      await newFile.writeAsBytes(bytes, flush: true);
-
       if (!mounted) return;
 
       setState(() {
-        image = XFile(newFile.path);
+        image = picked;
+        imageBytes = bytes;
       });
     } catch (e) {
       debugPrint('Image picker error: $e');
@@ -755,11 +740,14 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       borderRadius: BorderRadius.circular(24),
       child: Stack(
         children: [
-          Image.file(
-            File(image!.path),
+          Image.memory(
+            imageBytes!,
             width: double.infinity,
             height: 320,
             fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return const Center(child: Text('Unable to preview image'));
+            },
           ),
           Positioned(
             top: 12,
@@ -790,7 +778,12 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
             top: 12,
             right: 12,
             child: GestureDetector(
-              onTap: () => setState(() => image = null),
+              onTap: () {
+                setState(() {
+                  image = null;
+                  imageBytes = null;
+                });
+              },
               child: Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
@@ -1150,7 +1143,7 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
       return;
     }
 
-    if (image == null || image!.path.isEmpty) {
+    if (image == null || imageBytes == null || imageBytes!.isEmpty) {
       PopUpMessages().showErrorSnackBar(
         context,
         "Please add a photo to continue",
@@ -1173,8 +1166,9 @@ class _PostCreateScreenState extends State<PostCreateScreen> {
     try {
       final now = DateTime.now();
 
-      Map<String, dynamic> imageUrl = await CloudinaryService.uploadImage(
-        image!,
+      final imageUrl = await CloudinaryService.uploadBytes(
+        bytes: imageBytes!,
+        fileName: image!.name,
       );
 
       PostModel post = PostModel(
