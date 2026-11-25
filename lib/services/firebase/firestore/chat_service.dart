@@ -340,4 +340,18 @@ class ChatFirebaseServices {
         .doc(chatId)
         .delete();
   }
+
+  // ALL CHATS BELONGING TO CURRENT USER (REAL-TIME)
+  Stream<QuerySnapshot<Map<String, dynamic>>> allChatsStream() {
+    return _chats.where('members', arrayContains: currentUserId).snapshots();
+  }
+
+  // GET USER BY ID
+  Future<UserModel?> getUserById(String userId) async {
+    final doc = await _users.doc(userId).get();
+
+    if (!doc.exists || doc.data() == null) return null;
+
+    return UserModel.fromJson({...doc.data()!, 'userId': doc.id});
+  }
 }
