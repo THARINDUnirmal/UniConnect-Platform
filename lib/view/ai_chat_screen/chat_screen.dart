@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:uniconnect_platform/models/ai_chat_model.dart';
+import 'package:uniconnect_platform/services/firebase/firestore/ai_config_service.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -16,10 +17,6 @@ class _ChatScreenState extends State<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
 
   final List<AiChatMessage> _messages = [];
-
-  // IMPORTANT: Replace with a secure backend/proxy in production.
-  static const String apiKey =
-      'AQ.Ab8RN6LpKZAoL3VMvzcSS2Of3gFwfamBPx13RcZmkKZ5Bbjt7w';
 
   static const String model = 'gemini-3.6-flash';
 
@@ -48,6 +45,10 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollToBottom();
 
     try {
+      final aiConfigService = AiConfigService();
+
+      final String? apiKey = await aiConfigService.getGeminiApiKey();
+
       final response = await http.post(
         Uri.parse(
           'https://generativelanguage.googleapis.com/v1beta/models/'
