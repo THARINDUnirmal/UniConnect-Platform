@@ -77,7 +77,7 @@ class _AddEventDialogState extends State<AddEventDialog> {
   Future<void> _pickImage() async {
     try {
       final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
+        source: ImageSource.camera,
         imageQuality: 85,
       );
 
